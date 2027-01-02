@@ -312,6 +312,14 @@ impl ChangeInstanceGameUseCasePort for NoChangeInstanceGame {
     ) -> Result<(), InstanceError> {
         unimplemented!("these plans keep the game of the instance")
     }
+
+    async fn resolve_move(
+        &self,
+        _: &Instance,
+        _: InstanceGame,
+    ) -> Result<Option<InstanceGame>, InstanceError> {
+        unimplemented!("these plans keep the game of the instance")
+    }
 }
 
 struct NoRemoveInstance;

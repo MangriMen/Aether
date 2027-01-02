@@ -6,6 +6,10 @@ import { instanceCommands } from '@/platform/ipc';
 import { useTranslation } from '@/shared/i18n';
 
 import { showPackFilesLeft } from '../ui/showPackFiles';
+import {
+  closePackGameWaiting,
+  forgetPackGameWaiting,
+} from '../ui/showPackGameWaiting';
 
 export const useUpdateInstance = () => {
   const [{ t }] = useTranslation();
@@ -17,7 +21,11 @@ export const useUpdateInstance = () => {
     // Without a version, the update picks one itself.
     mutationFn: ({ id, version }: { id: string; version?: string }) =>
       instanceCommands.update(id, version ?? null),
+    // Wherever it was started from, a second one is not to be offered meanwhile.
+    onMutate: ({ id }) => closePackGameWaiting(id),
     onSuccess: (filesToChoose, { id }) => {
+      forgetPackGameWaiting(id);
+
       if (filesToChoose === 0) {
         return;
       }

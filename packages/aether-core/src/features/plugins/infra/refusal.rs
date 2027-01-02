@@ -16,6 +16,10 @@ pub(super) fn refusal(err: &PluginError) -> Option<InstanceError> {
     else {
         return None;
     };
+    let error = match error {
+        PluginCallError::FilesChanged(error) => error,
+        error => error,
+    };
     match error {
         PluginCallError::HostNotAllowed { host, details } => {
             Some(InstanceError::PluginHostNotAllowed {
@@ -68,6 +72,9 @@ pub(crate) mod failing_plugin {
 
     /// Any other failure: an `http` error of another kind.
     pub(crate) const NOT_FOUND: &str = r#"aether-plugin-failure:{"message":"got 404","host":{"type":"http","data":{"message":"404","error":{"type":"status","data":{"status":404}}}}}"#;
+
+    /// [`COMMAND_DENIED`] in an update that had begun to change files.
+    pub(crate) const COMMAND_DENIED_HALFWAY: &str = r#"aether-plugin-failure:{"message":"java refused","host":{"type":"commandNotApproved","data":{"reason":"denied","message":"The command of plugin \"packwiz\" was not approved: denied"}},"filesChanged":true}"#;
 
     /// Each of `exports` reports `message` and fails.
     pub(crate) fn failing(id: &PluginId, exports: &[&str], message: &str) -> PluginHandle {

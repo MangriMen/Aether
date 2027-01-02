@@ -36,7 +36,7 @@ use crate::{
             ContentProviderRejection, ContentSearchCapabilities, ContentSearchSort, ContentSource,
             ContentType, ContentVersionDependencyType, FileSide, Importer, InstallTarget,
             InstanceError, InstanceGame, InstanceId, NewInstance, OverrideLocation, OverrideSource,
-            PackSource, ProviderId, ResolveInstallPlanParams, ResolveTarget, Updater,
+            PackReport, PackSource, ProviderId, ResolveInstallPlanParams, ResolveTarget, Updater,
         },
         minecraft::ModLoader,
         plugins::{
@@ -126,8 +126,8 @@ impl PluginInstance for RecordingPlugin {
         Ok(&self.last_answer)
     }
 
-    fn handle_event(&mut self, _event: &PluginInternalEvent) -> Result<(), PluginError> {
-        Ok(())
+    fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<PackReport, PluginError> {
+        Ok(PackReport::default())
     }
 }
 

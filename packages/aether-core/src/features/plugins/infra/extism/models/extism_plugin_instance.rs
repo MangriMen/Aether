@@ -1,7 +1,7 @@
 use super::PluginInstanceExt;
-use crate::features::instance::PluginId;
-use crate::features::plugins::infra::extism::Wire;
+use crate::features::instance::{PackReport, PluginId};
 use crate::features::plugins::infra::extism::host_functions::sanitize_log_message;
+use crate::features::plugins::infra::extism::{Wire, read_pack_report};
 use crate::features::plugins::{
     PluginCallError, PluginError, PluginInstance, PluginInternalEvent,
     infra::extism::call_error::classify_call_error,
@@ -58,15 +58,23 @@ impl PluginInstance for ExtismPluginInstance {
             })
     }
 
-    fn handle_event(&mut self, event: &PluginInternalEvent) -> Result<(), PluginError> {
+    fn handle_event(&mut self, event: &PluginInternalEvent) -> Result<PackReport, PluginError> {
         let handle = "handle_event";
 
         if !self.supports(handle) {
-            return Ok(());
+            return Ok(PackReport::default());
         }
 
         let dto: aether_core_plugin_api::v0::PluginInternalEventDto = event.into();
-        self.call::<Wire<_>, ()>(handle, Wire(dto))
+        let answer = self.call::<Wire<_>, &[u8]>(handle, Wire(dto))?;
+        if !matches!(event, PluginInternalEvent::BeforeInstanceLaunch { .. }) {
+            return Ok(PackReport::default());
+        }
+        read_pack_report(answer).map_err(|err| PluginError::FunctionCallFailed {
+            function_name: handle.to_owned(),
+            plugin_id: self.id.clone(),
+            error: PluginCallError::Codec(err.to_string()),
+        })
     }
 }
 

@@ -10,10 +10,12 @@ mod loader_version_preference;
 mod mod_loader;
 mod new_instance;
 mod pack_info;
+mod pack_report;
 mod resolve;
 mod unknown_value;
 
 pub(crate) use install_plan::InvalidPlanFile;
 pub(crate) use new_instance::InvalidInstanceDescription;
+pub(crate) use pack_report::read_pack_report;
 pub(crate) use resolve::InvalidResolvedFile;
 pub(crate) use unknown_value::UnknownValue;

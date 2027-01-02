@@ -47,5 +47,5 @@ pub use pack_copy_service::{KeptCopy, PackCopy, PackCopyService, PackCopySide};
 pub use pack_storage::PackStorage;
 pub use pinned_instance_storage::PinnedInstanceStorage;
 pub use platform_provider_selection::PlatformProviderSelection;
-pub use updater::Updater;
+pub use updater::{Updater, UpdaterFailure};
 pub use use_case_ports::*;

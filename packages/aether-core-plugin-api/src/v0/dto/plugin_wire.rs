@@ -10,10 +10,10 @@ use super::{
     HttpPostJsonRequestDto, HttpRequestDto, HttpResponseDto, InstallPlanDto, InstanceCreatedDto,
     InstanceDirDto, InstanceFileBytesDto, InstanceIdParamsDto, JavaDto, JavaVersionParamsDto,
     ListContentResultDto, ListVersionsParamsDto, ListVersionsResultDto, LogParamsDto,
-    NewInstanceDto, OutputDto, PackMetadataDto, PackSourceDto, PluginCheckCompatibilityParamsDto,
-    PluginImportInstanceDto, PluginInternalEventDto, ReadInstanceFileParamsDto,
-    ResolveFileParamsDto, ResolveInstallPlanParamsDto, ResolvedFileDto, SearchCapabilitiesDto,
-    UpdateInstanceParamsDto, WriteInstanceFileParamsDto,
+    NewInstanceDto, OutputDto, PackMetadataDto, PackReportDto, PackSourceDto,
+    PluginCheckCompatibilityParamsDto, PluginImportInstanceDto, PluginInternalEventDto,
+    ReadInstanceFileParamsDto, ResolveFileParamsDto, ResolveInstallPlanParamsDto, ResolvedFileDto,
+    SearchCapabilitiesDto, UpdateInstanceParamsDto, WriteInstanceFileParamsDto,
 };
 
 /// Every structured value that crosses the plugin boundary, in one schema: the properties only
@@ -71,6 +71,7 @@ pub struct PluginWireDto {
     pub check_compatibility_params: PluginCheckCompatibilityParamsDto,
 
     // Exports the host calls: what they answer.
+    pub pack_report: PackReportDto,
     pub content_search_result: ContentSearchResultDto,
     pub search_capabilities: SearchCapabilitiesDto,
     pub content_item: ContentItemDto,

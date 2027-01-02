@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Instance, InstanceInstallStage } from '@/features/instance';
 import type * as InstanceFeature from '@/features/instance';
+import type * as InstancePackFeature from '@/features/instance-pack';
 import type * as I18n from '@/shared/i18n';
 
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
@@ -45,7 +46,8 @@ vi.mock('@/features/instance', async (importOriginal) => ({
   useRunningInstancesContext: () => [{}, { get: () => running() }],
 }));
 
-vi.mock('@/features/instance-pack', () => ({
+vi.mock('@/features/instance-pack', async (importOriginal) => ({
+  ...(await importOriginal<typeof InstancePackFeature>()),
   showPackFiles: mutations.showPackFiles,
   usePackFiles: () => ({ data: () => answers.packFiles }),
   useUpdateInstance: () => ({ mutate: mutations.update }),

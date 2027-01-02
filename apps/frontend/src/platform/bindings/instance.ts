@@ -122,6 +122,7 @@ export const commands = {
 export const events = {
 	contentInstallEventDto: makeEvent<ContentInstallEventDto, ContentInstallEventDto>("plugin:instance:content-install-event-dto"),
 	instanceEventDto: makeEvent<InstanceEventDto, InstanceEventDto>("plugin:instance:instance-event-dto"),
+	packGameWaitingEventDto: makeEvent<PackGameWaitingEventDto, PackGameWaitingEventDto>("plugin:instance:pack-game-waiting-event-dto"),
 };
 
 /** Built-in Tauri events */
@@ -800,6 +801,21 @@ export type PackFileVersionDto = {
 	/**  Choosing it loses another version for good. */
 	dropsCopy: boolean,
 	location: string,
+};
+
+/**
+ *  The pack of an instance has moved to another game, which its launch did not install: the
+ *  user is offered the update.
+ */
+export type PackGameWaitingEventDto = {
+	/**
+	 *  The number of the event, from one counter for all the events the backend sends: the
+	 *  frontend drops what it has seen already.
+	 */
+	seq: number,
+	instanceId: string,
+	gameVersion: string,
+	modLoader: ModLoaderDto,
 };
 
 export type PackInfoDto = {

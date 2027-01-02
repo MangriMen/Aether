@@ -372,6 +372,7 @@ fn plugin_call(value: &PluginError, error: &PluginCallError) -> HostError {
             reason: (*reason).into(),
             message: details.clone(),
         },
+        PluginCallError::FilesChanged(error) => plugin_call(value, error),
         PluginCallError::HostNotAllowed { .. }
         | PluginCallError::AddressBlocked { .. }
         | PluginCallError::MissingFunction

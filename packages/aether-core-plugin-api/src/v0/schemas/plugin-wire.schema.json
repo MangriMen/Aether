@@ -122,6 +122,9 @@
     "packMetadata": {
       "$ref": "#/$defs/PackMetadataDto"
     },
+    "packReport": {
+      "$ref": "#/$defs/PackReportDto"
+    },
     "packSource": {
       "$ref": "#/$defs/PackSourceDto"
     },
@@ -183,6 +186,7 @@
     "getVersionsMetadataParams",
     "getAuthorsParams",
     "checkCompatibilityParams",
+    "packReport",
     "contentSearchResult",
     "searchCapabilities",
     "contentItem",
@@ -2909,6 +2913,44 @@
         "modLoader"
       ]
     },
+    "PackReportDto": {
+      "description": "What a plugin tells of the pack it delivers: the answer of an updater and of an event handler\nto `beforeInstanceLaunch`. No answer at all (no bytes, or `nil`) means nothing to tell.",
+      "type": "object",
+      "properties": {
+        "game": {
+          "description": "The game the mods in the instance are for. When the instance runs another one, the\nlauncher installs this one before the instance can be played. Absent — the instance keeps\nits game.\n\nName it in every answer, also when nothing was updated: a move cut short is then made up\nfor. Name the exact loader version: `stable` and `latest` are looked up at every launch.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstanceGameDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "versionId": {
+          "description": "The pack's own label of the version that is in the instance now; shown to the user in\nplace of the one recorded before. Absent — it stays.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "waitingGame": {
+          "description": "The game the pack has moved to, when the plugin did not update the instance for that\nreason: the launcher starts the game as it is and offers the user the update. Read only\nin the answer to `beforeInstanceLaunch`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InstanceGameDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      }
+    },
     "PackSourceDto": {
       "description": "The input of `resolvePackMetadata`: where to read a pack from.",
       "oneOf": [
@@ -3064,17 +3106,23 @@
           ]
         },
         {
+          "description": "Answered with a `PackReportDto`, or with nothing.",
           "type": "object",
           "properties": {
             "data": {
               "type": "object",
               "properties": {
+                "game": {
+                  "description": "The game the instance is about to start.",
+                  "$ref": "#/$defs/InstanceGameDto"
+                },
                 "instanceId": {
                   "type": "string"
                 }
               },
               "required": [
-                "instanceId"
+                "instanceId",
+                "game"
               ]
             },
             "type": {
@@ -3391,15 +3439,20 @@
       }
     },
     "UpdateInstanceParamsDto": {
-      "description": "The input of an updater's export.",
+      "description": "The input of an updater's export, answered with a `PackReportDto`, or with nothing.",
       "type": "object",
       "properties": {
+        "game": {
+          "description": "The game the instance runs now.",
+          "$ref": "#/$defs/InstanceGameDto"
+        },
         "instanceId": {
           "type": "string"
         }
       },
       "required": [
-        "instanceId"
+        "instanceId",
+        "game"
       ]
     },
     "WriteInstanceFileParamsDto": {

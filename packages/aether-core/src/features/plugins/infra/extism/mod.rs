@@ -12,4 +12,6 @@ pub(crate) use host_functions::{
     AddressFilter, PluginNetwork, ProxySource, VettedDownloadClient, download_with, is_blocked_ip,
     vetted_download_client,
 };
-pub(crate) use mappers::{InvalidInstanceDescription, InvalidPlanFile, InvalidResolvedFile, Wire};
+pub(crate) use mappers::{
+    InvalidInstanceDescription, InvalidPlanFile, InvalidResolvedFile, Wire, read_pack_report,
+};

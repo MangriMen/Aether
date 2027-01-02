@@ -20,6 +20,7 @@ pub(crate) mod instance_group;
 pub(crate) mod linked_content_sources;
 pub(crate) mod new_instance;
 pub(crate) mod pack_file;
+pub(crate) mod pack_game;
 pub(crate) mod pack_info;
 pub(crate) mod pack_update;
 
@@ -45,5 +46,6 @@ pub(crate) use instance_group::*;
 pub(crate) use linked_content_sources::*;
 pub(crate) use new_instance::*;
 pub(crate) use pack_file::*;
+pub(crate) use pack_game::*;
 pub(crate) use pack_info::*;
 pub(crate) use pack_update::*;

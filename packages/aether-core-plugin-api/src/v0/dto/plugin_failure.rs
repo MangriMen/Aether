@@ -29,6 +29,12 @@ pub struct PluginFailureDto {
     /// `message` still counts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub host: Option<HostError>,
+    /// For an updater: the update failed when files of the instance may have been changed
+    /// already, and what is left is not to be played. The launcher then does not start the
+    /// instance until an update of it succeeds. Set it only then: without it the instance counts
+    /// as it was before the update, and can be played.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub files_changed: bool,
 }
 
 impl PluginFailureDto {
@@ -40,14 +46,18 @@ impl PluginFailureDto {
     }
 
     /// The envelope in an error string, if it holds one. A `host` that is no `HostError` at all is
-    /// dropped, one of a kind this version does not know is `Unknown`; the `message` stays.
+    /// dropped, one of a kind this version does not know is `Unknown`; the `message` stays. Only
+    /// `true` says that files were changed.
     #[must_use]
     pub fn parse(raw: &str) -> Option<Self> {
         #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
         struct Raw {
             message: String,
             #[serde(default)]
             host: Option<serde_json::Value>,
+            #[serde(default)]
+            files_changed: serde_json::Value,
         }
 
         // Each marker in turn: one in a prefix may be followed by text, not by the envelope.
@@ -65,6 +75,7 @@ impl PluginFailureDto {
                     host: envelope
                         .host
                         .and_then(|host| serde_json::from_value(host).ok()),
+                    files_changed: envelope.files_changed == true,
                 })
             })
     }
@@ -82,6 +93,7 @@ mod tests {
                 reason: CommandRefusalDto::Denied,
                 message: "the user said no".to_owned(),
             }),
+            files_changed: false,
         }
     }
 
@@ -115,6 +127,31 @@ mod tests {
 
         assert_eq!(parsed.message, "boom");
         assert!(parsed.host.is_none());
+        assert!(!parsed.files_changed);
+    }
+
+    #[test]
+    fn changed_files_are_told_beside_the_host_error() {
+        let failure = PluginFailureDto {
+            files_changed: true,
+            ..refused()
+        };
+        let parsed = PluginFailureDto::parse(&failure.encode()).expect("envelope");
+
+        assert!(parsed.files_changed);
+        assert_eq!(refusal(&parsed), Some(CommandRefusalDto::Denied));
+    }
+
+    #[test]
+    fn changed_files_that_are_no_bool_leave_the_rest() {
+        for value in ["null", r#""yes""#] {
+            let raw =
+                format!(r#"{PLUGIN_FAILURE_MARKER}{{"message":"boom","filesChanged":{value}}}"#);
+            let parsed = PluginFailureDto::parse(&raw).expect("envelope");
+
+            assert_eq!(parsed.message, "boom");
+            assert!(!parsed.files_changed, "{value}");
+        }
     }
 
     #[test]

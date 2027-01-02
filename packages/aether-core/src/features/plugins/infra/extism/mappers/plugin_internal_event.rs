@@ -7,9 +7,10 @@ impl From<&PluginInternalEvent> for PluginInternalEventDto {
         match event {
             PluginInternalEvent::Loaded => Self::Loaded,
             PluginInternalEvent::Unloaded => Self::Unloaded,
-            PluginInternalEvent::BeforeInstanceLaunch { instance_id } => {
+            PluginInternalEvent::BeforeInstanceLaunch { instance_id, game } => {
                 Self::BeforeInstanceLaunch {
                     instance_id: instance_id.to_string(),
+                    game: game.clone().into(),
                 }
             }
             PluginInternalEvent::AfterInstanceLaunch { instance_id } => Self::AfterInstanceLaunch {

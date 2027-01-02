@@ -341,6 +341,14 @@ impl RecordingChangeGame {
 
 #[async_trait]
 impl ChangeInstanceGameUseCasePort for RecordingChangeGame {
+    async fn resolve_move(
+        &self,
+        _: &Instance,
+        _: InstanceGame,
+    ) -> Result<Option<InstanceGame>, InstanceError> {
+        unimplemented!("a plan only moves the instance")
+    }
+
     async fn execute(
         &self,
         instance_id: InstanceId,

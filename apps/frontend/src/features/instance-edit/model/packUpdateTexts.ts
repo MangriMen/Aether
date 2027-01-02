@@ -2,7 +2,11 @@ import type { ContentVersion } from '@/features/content';
 import type { Instance, PackUpdate } from '@/features/instance';
 import type { TFunction } from '@/shared/i18n';
 
-import { MOD_LOADER_NAMES } from '@/features/minecraft';
+import {
+  describePluginUpdate,
+  formatGame,
+  type WaitingGame,
+} from '@/features/instance-pack';
 
 type VersionGame = Pick<
   Extract<PackUpdate, { status: 'available' }>,
@@ -40,7 +44,10 @@ export const getGameChange = (
 
   return {
     isCertain: Boolean(listed) && !(keepsGame && keepsLoader),
-    game: `Minecraft ${games.join(' / ')} (${MOD_LOADER_NAMES[update.modLoader]})`,
+    game: formatGame({
+      gameVersion: games.join(' / '),
+      modLoader: update.modLoader,
+    }),
   };
 };
 
@@ -111,13 +118,15 @@ export const describeUpdate = (
   instance: InstanceGame,
   found: PackUpdate | undefined,
   findListed: (id: string) => VersionSupport | undefined,
+  /** The game a pack its plugin updates has moved to, when a launch told. */
+  waitingGame: WaitingGame | undefined,
 ) => {
   if (!found) {
     return t('instance.instanceSettings.updateUncheckedDescription');
   }
 
   if (found.status === 'unknown') {
-    return t('instance.instanceSettings.updateByPluginDescription');
+    return describePluginUpdate(t, waitingGame);
   }
 
   return describeInstall(

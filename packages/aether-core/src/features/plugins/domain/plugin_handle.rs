@@ -262,7 +262,7 @@ mod tests {
     use tokio::runtime::Handle;
 
     use super::*;
-    use crate::features::plugins::PluginInternalEvent;
+    use crate::features::{instance::PackReport, plugins::PluginInternalEvent};
 
     struct Stub(&'static str);
 
@@ -283,8 +283,8 @@ mod tests {
             Ok(&[])
         }
 
-        fn handle_event(&mut self, _event: &PluginInternalEvent) -> Result<(), PluginError> {
-            Ok(())
+        fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<PackReport, PluginError> {
+            Ok(PackReport::default())
         }
     }
 
@@ -553,8 +553,8 @@ mod tests {
             Ok(&[])
         }
 
-        fn handle_event(&mut self, _event: &PluginInternalEvent) -> Result<(), PluginError> {
-            Ok(())
+        fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<PackReport, PluginError> {
+            Ok(PackReport::default())
         }
     }
 

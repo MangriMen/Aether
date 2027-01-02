@@ -89,6 +89,15 @@ pub struct InstanceGame {
 }
 
 impl InstanceGame {
+    /// What `instance` runs now.
+    pub fn of(instance: &Instance) -> Self {
+        Self {
+            game_version: instance.game_version.clone(),
+            mod_loader: instance.loader,
+            loader_version: instance.loader_version.clone(),
+        }
+    }
+
     /// Whether `instance` already runs this game, so moving it here changes nothing.
     pub fn is_run_by(&self, instance: &Instance) -> bool {
         instance.game_version == self.game_version
@@ -96,6 +105,14 @@ impl InstanceGame {
             && (self.mod_loader == ModLoader::Vanilla
                 || self.loader_version.is_none()
                 || instance.loader_version == self.loader_version)
+    }
+
+    /// Whether it is the game version and the loader of `instance`, in no exact version of the
+    /// loader: only looking that version up tells if the instance runs this game.
+    pub fn leaves_loader_version_of(&self, instance: &Instance) -> bool {
+        instance.game_version == self.game_version
+            && instance.loader == self.mod_loader
+            && !matches!(self.loader_version, Some(LoaderVersionPreference::Exact(_)))
     }
 }
 

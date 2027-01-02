@@ -31,22 +31,23 @@ use crate::{
     features::{
         events::{EventError, ProgressBarId, ProgressEventType, ProgressService, ProgressStage},
         instance::{
-            AnchoredPath, CachedContentAuthor, CachedContentMetadata, CachedContentVersionMetadata,
-            CapabilityMetadata, ChangeInstanceGameUseCase, CheckPackUpdateUseCase,
-            CheckPackUpdateUseCasePort, ContentAuthor, ContentCompatibilityCheckParams,
-            ContentCompatibilityResult, ContentDownloadFailure, ContentDownloader, ContentItem,
-            ContentMetadata, ContentMetadataCache, ContentPath, ContentProvider,
-            ContentProviderCapabilityMetadata, ContentProviderRejection, ContentSearchParams,
-            ContentSearchResult, ContentSource, ContentType, ContentVersion,
+            AnchoredPath, ApplyPackReport, CachedContentAuthor, CachedContentMetadata,
+            CachedContentVersionMetadata, CapabilityMetadata, ChangeInstanceGameUseCase,
+            CheckPackUpdateUseCase, CheckPackUpdateUseCasePort, ContentAuthor,
+            ContentCompatibilityCheckParams, ContentCompatibilityResult, ContentDownloadFailure,
+            ContentDownloader, ContentItem, ContentMetadata, ContentMetadataCache, ContentPath,
+            ContentProvider, ContentProviderCapabilityMetadata, ContentProviderRejection,
+            ContentSearchParams, ContentSearchResult, ContentSource, ContentType, ContentVersion,
             ContentVersionMetadata, CreateInstanceUseCasePort, DeliveredFileStorage,
             DroppedPackFiles, FileSide, InstallFileEntry, InstallPlan, InstallPlanExecutor,
             InstallTarget, Instance, InstanceBuilder, InstanceError, InstanceGame, InstanceId,
             InstanceInstallService, InstanceInstallStage, InstanceLockGuard, InstanceLocks,
             InstanceStorage, ListPackFilesUseCase, NewInstance, OverrideLocation, OverrideSource,
-            PackFile, PackFileDelivery, PackInfo, PackMetadata, PackSource, PackStorage,
-            PackUpdate, PendingPack, PlanOrigin, ProviderId, RemoveInstanceUseCasePort,
-            ResolveInstallPlanParams, ResolveTarget, UpdateInstanceUseCase,
-            UpdateInstanceUseCasePort, Updater, UpdaterCapabilityMetadata,
+            PackFile, PackFileDelivery, PackInfo, PackMetadata, PackReport, PackSource,
+            PackStorage, PackUpdate, PendingPack, PlanOrigin, ProviderId,
+            RemoveInstanceUseCasePort, ResolveInstallPlanParams, ResolveTarget,
+            UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater, UpdaterCapabilityMetadata,
+            UpdaterFailure,
             infra::{
                 FsContentFileService, FsPackCopyService, NoPlatformProviderSelection,
                 SqliteDeliveredFileStorage, SqlitePackStorage,
@@ -451,6 +452,11 @@ struct RecordingUpdater {
     updated: Mutex<Vec<String>>,
     crash: Arc<Crash>,
     fails: AtomicBool,
+    /// Says, when it fails, that what it left is not to be played.
+    changes_files: AtomicBool,
+    /// The games it was told the instance runs.
+    told: Mutex<Vec<InstanceGame>>,
+    report: Mutex<PackReport>,
 }
 
 #[async_trait]
@@ -459,17 +465,25 @@ impl Updater for RecordingUpdater {
         unimplemented!()
     }
 
-    async fn update(&self, lock: &InstanceLockGuard) -> Result<(), InstanceError> {
+    async fn update(
+        &self,
+        lock: &InstanceLockGuard,
+        game: InstanceGame,
+    ) -> Result<PackReport, UpdaterFailure> {
         users_update();
+        self.told.lock().unwrap().push(game);
         self.updated
             .lock()
             .unwrap()
             .push(lock.instance_id().to_string());
         self.crash.pass(CrashPoint::Updater).await;
         if self.fails.load(Ordering::SeqCst) {
-            return Err(InstanceError::CapabilityOperationError);
+            return Err(UpdaterFailure {
+                error: InstanceError::CapabilityOperationError,
+                files_changed: self.changes_files.load(Ordering::SeqCst),
+            });
         }
-        Ok(())
+        Ok(self.report.lock().unwrap().clone())
     }
 }
 
@@ -594,7 +608,10 @@ impl InstanceInstallService for StageKeepingInstall {
     }
 }
 
-struct AnyLoaderVersion;
+#[derive(Default)]
+struct AnyLoaderVersion {
+    unreachable: AtomicBool,
+}
 
 #[async_trait]
 impl LoaderVersionService for AnyLoaderVersion {
@@ -604,6 +621,9 @@ impl LoaderVersionService for AnyLoaderVersion {
         _: &ModLoader,
         _: Option<&LoaderVersionPreference>,
     ) -> Result<Option<modded::LoaderVersion>, MinecraftDomainError> {
+        if self.unreachable.load(Ordering::SeqCst) {
+            return Err(MinecraftDomainError::DefaultLoaderNotFound);
+        }
         Ok(None)
     }
 
@@ -695,6 +715,7 @@ struct Fixture {
     storage: Arc<MemInstanceStorage>,
     pack_storage: Arc<SqlitePackStorage>,
     delivered_files: Arc<SqliteDeliveredFileStorage>,
+    loader_versions: Arc<AnyLoaderVersion>,
     install: Arc<StageKeepingInstall>,
     updater: Arc<RecordingUpdater>,
     crash: Arc<Crash>,
@@ -783,16 +804,18 @@ impl Fixture {
         let delivered_files =
             Arc::new(SqliteDeliveredFileStorage::new(pack_storage.pool().clone()));
         let pack_copies = Arc::new(FsPackCopyService::new(location_info.clone()));
+        let loader_versions = Arc::new(AnyLoaderVersion::default());
+        let change_game = Arc::new(ChangeInstanceGameUseCase::new(
+            storage.clone(),
+            loader_versions.clone(),
+            install.clone(),
+        ));
         let executor = Arc::new(InstallPlanExecutor::new(
             providers.clone(),
             Arc::new(NoPlatformProviderSelection),
             storage.clone(),
             Arc::new(NoCreateInstance),
-            Arc::new(ChangeInstanceGameUseCase::new(
-                storage.clone(),
-                Arc::new(AnyLoaderVersion),
-                install.clone(),
-            )),
+            change_game.clone(),
             Arc::new(crate::features::minecraft::test_support::RecordingGameDownload::default()),
             Arc::new(UrlDownloader(crash.clone())),
             files.clone(),
@@ -825,6 +848,7 @@ impl Fixture {
                 delivered_files.clone(),
                 location_info.clone(),
             )),
+            Arc::new(ApplyPackReport::new(storage.clone(), change_game)),
         );
 
         Self {
@@ -833,6 +857,7 @@ impl Fixture {
             storage,
             pack_storage,
             delivered_files,
+            loader_versions,
             install,
             updater,
             crash,
@@ -1923,6 +1948,133 @@ async fn should_restore_the_state_when_the_updater_fails() {
         fixture.update().await.unwrap_err();
 
         assert_eq!(fixture.state(), (stage, before));
+    }
+}
+
+/// A pack only an updater serves, and one whose provider hands it over to the updater.
+async fn updater_fixtures() -> [Fixture; 2] {
+    let mut provider = PackProvider::v1_and_v2(None);
+    provider.plans = false;
+    [
+        Fixture::new(None).await,
+        Fixture::new(Some(Arc::new(provider))).await,
+    ]
+}
+
+fn report_of(game: InstanceGame) -> PackReport {
+    PackReport {
+        version_id: Some("v2".to_owned()),
+        game: Some(game),
+        waiting_game: None,
+    }
+}
+
+#[tokio::test]
+async fn should_move_the_instance_to_the_game_the_updater_tells_when_it_is_another() {
+    for fixture in updater_fixtures().await {
+        let before = InstanceGame::of(&fixture.storage.instance());
+        *fixture.updater.report.lock().unwrap() = report_of(neoforge_1_21_4());
+
+        fixture.update().await.unwrap();
+
+        assert_eq!(*fixture.updater.told.lock().unwrap(), [before]);
+        let instance = fixture.storage.instance();
+        assert!(neoforge_1_21_4().is_run_by(&instance), "{instance:?}");
+        assert_eq!(
+            *fixture.install.stages.lock().unwrap(),
+            [InstanceInstallStage::PackInstalling]
+        );
+        assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+        assert_eq!(fixture.version_id(), "v2");
+    }
+}
+
+#[tokio::test]
+async fn should_install_no_game_when_the_updater_tells_the_one_the_instance_has() {
+    for fixture in updater_fixtures().await {
+        let before = InstanceGame::of(&fixture.storage.instance());
+        *fixture.updater.report.lock().unwrap() = report_of(before);
+
+        fixture.update().await.unwrap();
+
+        assert!(fixture.install.stages.lock().unwrap().is_empty());
+        assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+        assert_eq!(fixture.version_id(), "v2");
+    }
+}
+
+/// The source of loader versions is away, and any version of the loader will do.
+#[tokio::test]
+async fn should_keep_the_loader_version_when_the_one_the_updater_tells_cannot_be_looked_up() {
+    for fixture in updater_fixtures().await {
+        let mut instance = fixture.storage.instance();
+        instance.loader = ModLoader::Fabric;
+        instance.loader_version = Some(LoaderVersionPreference::Exact(
+            LoaderVersionId::from_static("0.16.9"),
+        ));
+        fixture.storage.upsert(&instance).await.unwrap();
+        fixture
+            .loader_versions
+            .unreachable
+            .store(true, Ordering::SeqCst);
+        *fixture.updater.report.lock().unwrap() = report_of(InstanceGame {
+            loader_version: Some(LoaderVersionPreference::Stable),
+            ..InstanceGame::of(&instance)
+        });
+
+        fixture.update().await.unwrap();
+
+        assert!(fixture.install.stages.lock().unwrap().is_empty());
+        assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+        assert_eq!(
+            fixture.storage.instance().loader_version,
+            instance.loader_version
+        );
+        assert_eq!(fixture.version_id(), "v2");
+    }
+}
+
+/// The mods are for the new game already: the update is to be gone on with.
+#[tokio::test]
+async fn should_keep_the_pack_pending_when_the_game_the_updater_tells_cannot_be_installed() {
+    for fixture in updater_fixtures().await {
+        *fixture.updater.report.lock().unwrap() = report_of(neoforge_1_21_4());
+        *fixture.install.fails_with_refused_changes.lock().unwrap() = Some(0);
+
+        fixture.update().await.unwrap_err();
+
+        assert_eq!(
+            fixture.state(),
+            (
+                InstanceInstallStage::NotInstalled,
+                Some(PendingPack { version: None })
+            )
+        );
+        assert_eq!(fixture.version_id(), "v1");
+
+        *fixture.install.fails_with_refused_changes.lock().unwrap() = None;
+        fixture.update().await.unwrap();
+
+        assert_eq!(fixture.state(), (InstanceInstallStage::Installed, None));
+        assert!(neoforge_1_21_4().is_run_by(&fixture.storage.instance()));
+    }
+}
+
+#[tokio::test]
+async fn should_keep_the_pack_pending_when_the_updater_fails_with_files_changed() {
+    for fixture in updater_fixtures().await {
+        fixture.updater.fails.store(true, Ordering::SeqCst);
+        fixture.updater.changes_files.store(true, Ordering::SeqCst);
+
+        fixture.update().await.unwrap_err();
+
+        assert_eq!(
+            fixture.state(),
+            (
+                InstanceInstallStage::NotInstalled,
+                Some(PendingPack { version: None })
+            )
+        );
     }
 }
 

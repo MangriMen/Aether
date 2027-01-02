@@ -13,10 +13,11 @@ use crate::features::process::RunningGameService;
 use crate::{
     features::{
         instance::{
-            ContentProvider, ContentProviderRejection, ContentVersionId, DeliveredFileStorage,
-            Instance, InstanceError, InstanceId, InstanceInstallStage, InstanceLockGuard,
-            InstanceLocks, InstanceStorage, InstanceStorageExt, PackCopyService, PackCopySide,
-            PackInfo, PendingPack, PlanOrigin, ResolveInstallPlanParams, ResolveTarget, Updater,
+            ApplyPackReport, ContentProvider, ContentProviderRejection, ContentVersionId,
+            DeliveredFileStorage, Instance, InstanceError, InstanceGame, InstanceId,
+            InstanceInstallStage, InstanceLockGuard, InstanceLocks, InstanceStorage,
+            InstanceStorageExt, PackCopyService, PackCopySide, PackInfo, PendingPack, PlanOrigin,
+            ResolveInstallPlanParams, ResolveTarget, Updater, UpdaterFailure,
         },
         minecraft::ModLoader,
         plugins::UserAction,
@@ -47,6 +48,7 @@ pub struct UpdateInstanceUseCase {
     delivered_files: Arc<dyn DeliveredFileStorage>,
     pack_copies: Arc<dyn PackCopyService>,
     list_pack_files: Arc<dyn ListPackFilesUseCasePort>,
+    pack_report: Arc<ApplyPackReport>,
 }
 
 /// How an update went through.
@@ -58,7 +60,7 @@ enum Updated {
         /// How many files it left the user a choice in.
         files_to_choose: usize,
     },
-    /// By the plugin's updater, which keeps the pack info itself.
+    /// By the plugin's updater. What it told of the pack is applied already.
     Updater,
 }
 
@@ -66,7 +68,7 @@ enum Updated {
 struct Failed {
     error: InstanceError,
     /// Whether the instance is as it was before the update. A plugin's updater answers for its
-    /// own.
+    /// own: it says when what it left is not to be played.
     put_back: bool,
 }
 
@@ -75,6 +77,15 @@ impl From<InstanceError> for Failed {
         Self {
             error,
             put_back: true,
+        }
+    }
+}
+
+impl From<UpdaterFailure> for Failed {
+    fn from(failure: UpdaterFailure) -> Self {
+        Self {
+            error: failure.error,
+            put_back: !failure.files_changed,
         }
     }
 }
@@ -95,6 +106,7 @@ impl UpdateInstanceUseCase {
         delivered_files: Arc<dyn DeliveredFileStorage>,
         pack_copies: Arc<dyn PackCopyService>,
         list_pack_files: Arc<dyn ListPackFilesUseCasePort>,
+        pack_report: Arc<ApplyPackReport>,
     ) -> Self {
         Self {
             instance_storage,
@@ -107,6 +119,7 @@ impl UpdateInstanceUseCase {
             delivered_files,
             pack_copies,
             list_pack_files,
+            pack_report,
         }
     }
 
@@ -130,12 +143,14 @@ impl UpdateInstanceUseCase {
     }
 
     /// Hands the instance `lock` is of to the plugin that deploys its pack, and lends it the
-    /// lock: it may enable and disable content on the way.
+    /// lock: it may enable and disable content on the way. The instance is moved to the game the
+    /// plugin says the pack needs.
     async fn update_by_plugin(
         &self,
         lock: &InstanceLockGuard,
+        instance: &Instance,
         pack_info: &PackInfo,
-    ) -> Result<(), InstanceError> {
+    ) -> Result<(), Failed> {
         let instance_id = lock.instance_id();
         let updater = self
             .updaters_registry
@@ -159,7 +174,10 @@ impl UpdateInstanceUseCase {
         // Which files the plugin writes is not known either: what a plan remembered of them
         // would make them look edited by the user.
         self.delivered_files.forget_delivered(instance_id).await?;
-        updater.capability.update(lock).await?;
+        let report = updater
+            .capability
+            .update(lock, InstanceGame::of(instance))
+            .await?;
 
         // Of the version before, but the pack is updated already: one left is only a choice more.
         if let Err(err) = self
@@ -171,7 +189,14 @@ impl UpdateInstanceUseCase {
                 "Could not remove the old copies of the pack of \"{instance_id}\": {err}"
             );
         }
-        Ok(())
+        // The mods are for the new game already: the instance is not to be played without it.
+        self.pack_report
+            .in_update(instance_id, report)
+            .await
+            .map_err(|error| Failed {
+                error,
+                put_back: false,
+            })
     }
 
     async fn update(
@@ -189,7 +214,7 @@ impl UpdateInstanceUseCase {
             )
             .await;
         let Ok(provider) = provider else {
-            self.update_by_plugin(lock, pack_info).await?;
+            self.update_by_plugin(lock, instance, pack_info).await?;
             return Ok(Updated::Updater);
         };
         let provider = provider.capability;
@@ -215,6 +240,7 @@ impl UpdateInstanceUseCase {
         let result = self
             .update_by_plan(
                 lock,
+                instance,
                 pack_info,
                 provider.as_ref(),
                 version_id,
@@ -229,9 +255,14 @@ impl UpdateInstanceUseCase {
         })
     }
 
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one caller, which has each of them at hand"
+    )]
     async fn update_by_plan(
         &self,
         lock: &InstanceLockGuard,
+        instance: &Instance,
         pack_info: &PackInfo,
         provider: &dyn ContentProvider,
         version_id: Option<ContentVersionId>,
@@ -258,8 +289,15 @@ impl UpdateInstanceUseCase {
                 ..
             }) => {
                 progress.hand_over_to_plugin().await;
-                self.update_by_plugin(lock, pack_info).await?;
-                return Ok(Updated::Updater);
+                return match self.update_by_plugin(lock, instance, pack_info).await {
+                    Ok(()) => Ok(Updated::Updater),
+                    Err(failed) => {
+                        if !failed.put_back {
+                            progress.leave_changed();
+                        }
+                        Err(failed.error)
+                    }
+                };
             }
             Err(err) => return Err(err),
         };

@@ -27,19 +27,19 @@ pub use domain::{
     InvalidId, InvalidInstanceGroupName, InvalidPagination, InvalidRelativePath,
     ModpackInstallParams, NewInstance, NewInstanceContent, OptionalFile, OverrideLocation,
     OverrideSource, Pack, PackEntry, PackFile, PackFileDownload, PackFileOption, PackInfo,
-    PackMetadata, PackSource, PageIndex, PageSize, PaginationField, PaginationRejection,
-    PendingPack, PlanOrigin, PlatformId, PluginId, ProviderId, ProviderIdError, ReadFailure,
-    ReleaseChannel, RequestedContentVersionStatus, ResolveInstallPlanParams, ResolveTarget,
-    ResolvedFile, StorageError, UpdaterCapabilityMetadata, VersionRequirements, folder_key,
-    is_valid_id, parse_file_hash, select_version,
+    PackMetadata, PackReport, PackSource, PageIndex, PageSize, PaginationField,
+    PaginationRejection, PendingPack, PlanOrigin, PlatformId, PluginId, ProviderId,
+    ProviderIdError, ReadFailure, ReleaseChannel, RequestedContentVersionStatus,
+    ResolveInstallPlanParams, ResolveTarget, ResolvedFile, StorageError, UpdaterCapabilityMetadata,
+    VersionRequirements, folder_key, is_valid_id, parse_file_hash, select_version,
 };
 
 // ── App layer: Use Cases (Inbound Ports) ──
 pub use app::{
-    BrokenInstanceSource, CachedContentAuthor, CachedContentIcon, CachedContentMetadata,
-    CachedContentVersionMetadata, CachedVersionRequirements, ChangeContentState,
-    ChangeContentStateUseCase, ChangeContentStateUseCasePort, ChangeInstanceGameUseCase,
-    ChangeInstanceGameUseCasePort, CheckContentCompatibilityUseCase,
+    ApplyPackReport, BrokenInstanceSource, CachedContentAuthor, CachedContentIcon,
+    CachedContentMetadata, CachedContentVersionMetadata, CachedVersionRequirements,
+    ChangeContentState, ChangeContentStateUseCase, ChangeContentStateUseCasePort,
+    ChangeInstanceGameUseCase, ChangeInstanceGameUseCasePort, CheckContentCompatibilityUseCase,
     CheckContentCompatibilityUseCasePort, CheckPackUpdateUseCase, CheckPackUpdateUseCasePort,
     ChoosePackFilesUseCase, ChoosePackFilesUseCasePort, ContentCompatibilityCheckParams,
     ContentCompatibilityResult, ContentCopies, ContentDependencies, ContentDownloader,
@@ -84,7 +84,7 @@ pub use app::{
     StopInstanceUseCasePort, TrackedContentInstall, UnlinkContentSource,
     UnlinkContentSourceUseCase, UnlinkContentSourceUseCasePort, UnpinInstanceUseCase,
     UnpinInstanceUseCasePort, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
-    remove_plan_leftovers, reset_stuck_install_stages,
+    UpdaterFailure, remove_plan_leftovers, reset_stuck_install_stages,
 };
 
 // Used inside the crate only.

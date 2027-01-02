@@ -4,7 +4,8 @@ use std::collections::HashMap;
 
 use crate::v0::{
     ContentAuthorDto, ContentCompatibilityCheckParamsDto, ContentCompatibilityResultDto,
-    ContentMetadataDto, ContentVersionDto, ContentVersionMetadataDto, InstanceSummaryDto,
+    ContentMetadataDto, ContentVersionDto, ContentVersionMetadataDto, InstanceGameDto,
+    InstanceSummaryDto,
 };
 
 #[derive(Debug, Clone, Serialize, JsonSchema, Deserialize)]
@@ -96,11 +97,13 @@ pub struct CheckCompatibilityResultDto {
     pub results: HashMap<String, ContentCompatibilityResultDto>,
 }
 
-/// The input of an updater's export.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, Deserialize)]
+/// The input of an updater's export, answered with a `PackReportDto`, or with nothing.
+#[derive(Debug, Clone, Serialize, JsonSchema, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateInstanceParamsDto {
     pub instance_id: String,
+    /// The game the instance runs now.
+    pub game: InstanceGameDto,
 }
 
 #[cfg(test)]
