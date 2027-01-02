@@ -36,7 +36,7 @@ pub mod host;
 
 pub use aether_core_plugin_api as api;
 use aether_core_plugin_api::v0::{
-    HostError, HostResult, PLUGIN_FAILURE_MARKER, PluginFailureDto,
+    HostError, HostResult, ManualDownloadDto, PLUGIN_FAILURE_MARKER, PluginFailureDto,
     config::{CONFIG_API_VERSION, CONFIG_PLUGIN_ID},
     wire,
 };
@@ -74,6 +74,12 @@ pub enum Error {
     },
     /// The plugin's own failure.
     Message(String),
+    /// Any of the above, because of files only the user can download
+    /// ([`Error::with_manual_downloads`]).
+    ManualDownloads {
+        error: Box<Self>,
+        downloads: Vec<ManualDownloadDto>,
+    },
     /// Any of the above, in an update that had begun to change the instance's files
     /// ([`Error::with_files_changed`]).
     FilesChanged(Box<Self>),
@@ -103,7 +109,37 @@ impl Error {
                 context: Some(format!("{context}: {inner}")),
             },
             Self::Message(message) => Self::Message(format!("{context}: {message}")),
+            Self::ManualDownloads { error, downloads } => Self::ManualDownloads {
+                error: Box::new(error.context(context)),
+                downloads,
+            },
             Self::FilesChanged(error) => Self::FilesChanged(Box::new(error.context(context))),
+        }
+    }
+
+    /// The error of a pack with files the plugin may not download: the user is asked to put them
+    /// in place (`manualDownloads` of the envelope). Replaces those the error had.
+    #[must_use]
+    pub fn with_manual_downloads(self, downloads: Vec<ManualDownloadDto>) -> Self {
+        match self {
+            Self::FilesChanged(error) => {
+                Self::FilesChanged(Box::new(error.with_manual_downloads(downloads)))
+            }
+            Self::ManualDownloads { error, .. } => Self::ManualDownloads { error, downloads },
+            other => Self::ManualDownloads {
+                error: Box::new(other),
+                downloads,
+            },
+        }
+    }
+
+    /// The files the user is asked to download.
+    #[must_use]
+    pub fn manual_downloads(&self) -> &[ManualDownloadDto] {
+        match self {
+            Self::Host { .. } | Self::Message(_) => &[],
+            Self::ManualDownloads { downloads, .. } => downloads,
+            Self::FilesChanged(error) => error.manual_downloads(),
         }
     }
 
@@ -123,7 +159,7 @@ impl Error {
         match self {
             Self::Host { error, .. } => Some(error),
             Self::Message(_) => None,
-            Self::FilesChanged(error) => error.host_error(),
+            Self::ManualDownloads { error, .. } | Self::FilesChanged(error) => error.host_error(),
         }
     }
 }
@@ -191,6 +227,11 @@ impl From<anyhow::Error> for Error {
             }
             None => Self::Message(failure.message),
         };
+        let error = if failure.manual_downloads.is_empty() {
+            error
+        } else {
+            error.with_manual_downloads(failure.manual_downloads)
+        };
         let error = if failure.files_changed {
             error.with_files_changed()
         } else {
@@ -228,7 +269,7 @@ impl fmt::Display for Error {
                 context: Some(context),
             } => write!(f, "{context}: {error}"),
             Self::Message(message) => f.write_str(message),
-            Self::FilesChanged(error) => error.fmt(f),
+            Self::ManualDownloads { error, .. } | Self::FilesChanged(error) => error.fmt(f),
         }
     }
 }
@@ -242,6 +283,7 @@ impl From<Error> for anyhow::Error {
             message: value.to_string(),
             host: value.host_error().cloned(),
             files_changed: matches!(value, Error::FilesChanged(_)),
+            manual_downloads: value.manual_downloads().to_vec(),
         };
 
         anyhow::Error::msg(failure.encode())
@@ -412,6 +454,26 @@ mod tests {
             "updating: Host `cdn.example` is not listed"
         );
         assert!(!envelope(Error::from("boom")).files_changed);
+    }
+
+    #[test]
+    fn manual_downloads_survive_a_trip_through_anyhow_and_back() {
+        let download = |name: &str| ManualDownloadDto {
+            name: name.to_owned(),
+            url: "https://example.com/map".to_owned(),
+            path: "mods/map.jar".to_owned(),
+        };
+        let error = Error::from("download by hand")
+            .with_files_changed()
+            .with_manual_downloads(vec![download("Old")])
+            .with_manual_downloads(vec![download("Map")]);
+        let back = Error::from(anyhow::Error::from(error)).context("updating");
+
+        let failure = envelope(back);
+        assert_eq!(failure.manual_downloads, [download("Map")]);
+        assert!(failure.files_changed);
+        assert_eq!(failure.message, "updating: download by hand");
+        assert!(envelope(Error::from("boom")).manual_downloads.is_empty());
     }
 
     #[test]

@@ -309,6 +309,24 @@ Either way the user reads the message of the failure as the plugin wrote it, so 
 they can do. Keep it to one short line: control characters, a newline too, are shown escaped, and
 what is past 4 KiB is cut.
 
+### Files only the user can download
+
+Some files of a pack may not be downloaded by a program, as when their author does not allow it on
+CurseForge. An import, an update or `beforeInstanceLaunch` that needs such files fails with all of
+them in `manualDownloads` of the failure envelope, so that the user can get them in one go:
+
+* **`url`** is the `http(s)` page to download the file from, for the user's browser;
+* **`path`** is where to put it, the name of the file included: relative to the folder of the
+  instance, with `/` between the parts (`mods/map.jar`), never in `.metadata`, without control
+  characters or ones that reorder text;
+* **`name`** is what to show for it; without one it is the name of the file.
+
+A file with another kind of address or path is left out, and so is what comes after the first 500.
+The `message` is shown as well, and is all there is when no file is left. Beside a refusal in
+`host` that the user can lift (of a host, an address or a command) the files are ignored. Once the files are in
+place the user updates the instance, one just imported too: look for them there, and check them,
+before reporting them again.
+
 ## The optional files of a pack
 
 An importer and an updater may each name an export in `listOptionalFiles` that tells what of a
@@ -471,6 +489,9 @@ JSON. A string without a valid envelope is an ordinary failure with that text as
 
 An updater may add `"filesChanged": true` (see "The game of a pack"; `Error::with_files_changed`
 of the pdk).
+
+A plugin that delivers a pack may add `"manualDownloads": [{"name": …, "url": …, "path": …}]` (see
+"Files only the user can download"; `Error::with_manual_downloads` of the pdk).
 
 `host` is the `HostError` a host function returned to the plugin, passed back untouched.
 

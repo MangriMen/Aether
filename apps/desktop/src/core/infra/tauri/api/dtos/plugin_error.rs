@@ -1,3 +1,4 @@
+use aether_core::features::instance::ManualDownload;
 use aether_core::features::plugins::{
     ManifestError, ManifestFormatError, PluginCallError, PluginError, PluginLoadFailure,
     PluginProviderError, ProviderFailure,
@@ -12,6 +13,26 @@ use crate::features::plugins::{
     AllowedHostEntryRejectionDto, AllowedHostRejectionDto, AllowedPathRejectionDto,
     LoadConfigTypeDto,
 };
+
+/// A file of a pack for the user to download from `url` and put at `path`, which is relative to
+/// the folder of the instance and has the name of the file.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ManualDownloadDto {
+    pub name: String,
+    pub url: String,
+    pub path: String,
+}
+
+impl From<&ManualDownload> for ManualDownloadDto {
+    fn from(value: &ManualDownload) -> Self {
+        Self {
+            name: value.name.clone(),
+            url: value.url.as_str().to_owned(),
+            path: value.path.as_str().to_owned(),
+        }
+    }
+}
 
 /// Why a plugin's command was not run.
 #[derive(Debug, Clone, Copy, Serialize, Type)]
@@ -193,12 +214,13 @@ impl From<&PluginCallError> for PluginCallReasonDto {
                 cause: CauseDto::unknown(details),
             },
             PluginCallError::NonZeroExit(code) => Self::NonZeroExit { code: *code },
-            // `PluginErrorDto` lifts a refused command or host out of the failed call; this is
-            // the fallback for a reason read on its own.
+            // `PluginErrorDto` lifts a refused command or host, and the files to download, out of
+            // the failed call; this is the fallback for a reason read on its own.
             PluginCallError::Plugin(details)
             | PluginCallError::CommandNotApproved { details, .. }
             | PluginCallError::HostNotAllowed { details, .. }
-            | PluginCallError::AddressBlocked { details, .. } => Self::Plugin {
+            | PluginCallError::AddressBlocked { details, .. }
+            | PluginCallError::ManualDownloadsNeeded { details, .. } => Self::Plugin {
                 cause: CauseDto::unknown(details),
             },
             PluginCallError::FilesChanged(error) => error.as_ref().into(),
@@ -405,6 +427,16 @@ pub enum PluginErrorDto {
         port: u16,
         cause: CauseDto,
     },
+    /// The plugin stopped at files of a pack only the user can download, at least one. Once they
+    /// are in place, an update of the instance goes on. `cause` holds the plugin's own words.
+    ManualDownloadsNeeded {
+        plugin_id: String,
+        /// The instance an import has created for the pack (`InstanceError::ManualDownloadsNeeded`).
+        /// `null` when the caller knows the instance already, or the import created none.
+        instance_id: Option<String>,
+        downloads: Vec<ManualDownloadDto>,
+        cause: CauseDto,
+    },
     /// The question was answered or ended before this answer came.
     CommandApprovalNotFound {
         request_id: String,
@@ -552,6 +584,16 @@ impl PluginErrorDto {
                 plugin_id: plugin_id.to_string(),
                 host: host.clone(),
                 port: *port,
+                cause: CauseDto::unknown(details),
+            },
+            PluginError::FunctionCallFailed {
+                plugin_id,
+                error: PluginCallError::ManualDownloadsNeeded { downloads, details },
+                ..
+            } => Self::ManualDownloadsNeeded {
+                plugin_id: plugin_id.to_string(),
+                instance_id: None,
+                downloads: downloads.iter().map(Into::into).collect(),
                 cause: CauseDto::unknown(details),
             },
             PluginError::FunctionCallFailed {

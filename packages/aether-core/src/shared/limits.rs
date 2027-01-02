@@ -299,6 +299,10 @@ pub(crate) const MAX_PLUGIN_AUTHOR_NAME_CHARS: usize = 128;
 pub(crate) const MAX_PLUGIN_CATEGORY_GROUPS: usize = 32;
 pub(crate) const MAX_PLUGIN_CATEGORIES: usize = 512;
 
+/// The most files the host takes from a plugin for the user to download by hand.
+pub(crate) const MAX_MANUAL_DOWNLOADS: usize = 500;
+pub(crate) const MAX_MANUAL_DOWNLOAD_NAME_CHARS: usize = 256;
+
 /// The most optional files of a pack the host takes from a plugin: the UI shows a checkbox for each.
 pub(crate) const MAX_OPTIONAL_PACK_FILES: usize = 1_000;
 

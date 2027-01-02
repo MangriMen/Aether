@@ -35,6 +35,28 @@ pub struct PluginFailureDto {
     /// as it was before the update, and can be played.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub files_changed: bool,
+    /// For a plugin that delivers a pack: the files it may not download itself, which the user is
+    /// asked to download and put in place. The pack is updated again after that, so look for them
+    /// there first. Ignored beside a refusal in `host` the user can lift. The launcher takes the
+    /// first 500.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub manual_downloads: Vec<ManualDownloadDto>,
+}
+
+/// A file the user has to download themselves. One with an address or a path that will not do is
+/// left out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ManualDownloadDto {
+    /// What to show for it, cut to 256 characters. The name of the file is shown for a blank
+    /// or an absent one.
+    #[serde(default)]
+    pub name: String,
+    /// The `http(s)` page to download it from, opened in the user's browser.
+    pub url: String,
+    /// Where to put it, its name included: relative to the folder of the instance, with `/`
+    /// between the parts, as in `mods/map.jar`.
+    pub path: String,
 }
 
 impl PluginFailureDto {
@@ -47,7 +69,7 @@ impl PluginFailureDto {
 
     /// The envelope in an error string, if it holds one. A `host` that is no `HostError` at all is
     /// dropped, one of a kind this version does not know is `Unknown`; the `message` stays. Only
-    /// `true` says that files were changed.
+    /// `true` says that files were changed. A manual download that is not one is left out.
     #[must_use]
     pub fn parse(raw: &str) -> Option<Self> {
         #[derive(Deserialize)]
@@ -58,6 +80,8 @@ impl PluginFailureDto {
             host: Option<serde_json::Value>,
             #[serde(default)]
             files_changed: serde_json::Value,
+            #[serde(default)]
+            manual_downloads: serde_json::Value,
         }
 
         // Each marker in turn: one in a prefix may be followed by text, not by the envelope.
@@ -76,6 +100,13 @@ impl PluginFailureDto {
                         .host
                         .and_then(|host| serde_json::from_value(host).ok()),
                     files_changed: envelope.files_changed == true,
+                    manual_downloads: envelope
+                        .manual_downloads
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|download| ManualDownloadDto::deserialize(download).ok())
+                        .collect(),
                 })
             })
     }
@@ -94,6 +125,7 @@ mod tests {
                 message: "the user said no".to_owned(),
             }),
             files_changed: false,
+            manual_downloads: Vec::new(),
         }
     }
 
@@ -151,6 +183,36 @@ mod tests {
 
             assert_eq!(parsed.message, "boom");
             assert!(!parsed.files_changed, "{value}");
+        }
+    }
+
+    #[test]
+    fn manual_downloads_are_read_without_those_that_are_none() {
+        let map = ManualDownloadDto {
+            name: "Map".to_owned(),
+            url: "https://example.com/map".to_owned(),
+            path: "mods/map.jar".to_owned(),
+        };
+        let failure = PluginFailureDto {
+            manual_downloads: vec![map.clone()],
+            ..refused()
+        };
+        let parsed = PluginFailureDto::parse(&failure.encode()).expect("envelope");
+        assert_eq!(parsed.manual_downloads, std::slice::from_ref(&map));
+
+        let map_json = serde_json::to_string(&map).unwrap();
+        for (value, read) in [
+            (format!(r#"[{{"name":"No address"}},{map_json},7]"#), 1),
+            (r#"[{"url":"https://a.b/","path":"c"}]"#.to_owned(), 1),
+            ("null".to_owned(), 0),
+            (map_json.clone(), 0),
+        ] {
+            let raw =
+                format!(r#"{PLUGIN_FAILURE_MARKER}{{"message":"boom","manualDownloads":{value}}}"#);
+            let parsed = PluginFailureDto::parse(&raw).expect("envelope");
+
+            assert_eq!(parsed.message, "boom");
+            assert_eq!(parsed.manual_downloads.len(), read, "{value}");
         }
     }
 

@@ -459,6 +459,22 @@ impl InstanceErrorDto {
                     },
                 )));
             }
+            // The same error as of an update: one code for the frontend, which shows the files.
+            InstanceError::ManualDownloadsNeeded {
+                plugin_id,
+                instance_id,
+                downloads,
+                details,
+            } => {
+                return Err(Box::new(FrontendError::Plugin(
+                    PluginErrorDto::ManualDownloadsNeeded {
+                        plugin_id: plugin_id.clone(),
+                        instance_id: instance_id.as_ref().map(ToString::to_string),
+                        downloads: downloads.iter().map(Into::into).collect(),
+                        cause: CauseDto::unknown(details),
+                    },
+                )));
+            }
             // The same error as a plugin call whose command was refused: one code for the
             // frontend, which says why the command did not run.
             InstanceError::PluginCommandNotApproved {
@@ -686,7 +702,7 @@ mod tests {
     use super::*;
     use aether_core::features::auth::{AuthApplicationError, AuthDomainError};
     use aether_core::features::instance::{
-        BrokenInstanceReason, ContentFileFailure, ContentPath, PluginId,
+        BrokenInstanceReason, ContentFileFailure, ContentPath, InstanceId, ManualDownload, PluginId,
     };
     use aether_core::features::minecraft::MinecraftApplicationError;
     use aether_core::features::plugins::{CommandApprovalRefusal, PluginCallError, PluginError};
@@ -695,6 +711,7 @@ mod tests {
     use aether_core::shared::error::DatabaseError;
     use aether_core::shared::io::IoError;
     use aether_core::shared::serializable_command::{CommandParseError, HookKind, HookSpawnError};
+    use aether_core::shared::web_url::HttpUrl;
     use serde_json::{Value, json};
 
     fn to_json(err: &InstanceError) -> Value {
@@ -720,6 +737,48 @@ mod tests {
                 "cause": {"type": "unknown", "details": "cdn refused"},
             }}})
         );
+    }
+
+    #[test]
+    fn should_report_the_files_to_download_alike_when_an_import_or_an_update_stops_at_them() {
+        let downloads = vec![ManualDownload {
+            name: "Map".to_owned(),
+            url: HttpUrl::parse("https://example.com/map").unwrap(),
+            path: ContentPath::parse("mods/map.jar").unwrap(),
+        }];
+        let import = InstanceError::ManualDownloadsNeeded {
+            plugin_id: "packwiz".to_owned(),
+            instance_id: Some(InstanceId::try_from("pack").unwrap()),
+            downloads: downloads.clone(),
+            details: "get them".to_owned(),
+        };
+        let update = InstanceError::UpdateFailed {
+            modpack_id: "packwiz".to_owned(),
+            source: Box::new(PluginError::FunctionCallFailed {
+                function_name: "update".to_owned(),
+                plugin_id: "packwiz".parse().unwrap(),
+                error: PluginCallError::ManualDownloadsNeeded {
+                    downloads,
+                    details: "get them".to_owned(),
+                },
+            }),
+        };
+
+        for (err, instance_id) in [(import, json!("pack")), (update, json!(null))] {
+            assert_eq!(
+                serde_json::to_value(FrontendError::from(&err)).unwrap(),
+                json!({"type": "plugin", "payload": {"code": "MANUAL_DOWNLOADS_NEEDED", "payload": {
+                    "pluginId": "packwiz",
+                    "instanceId": instance_id,
+                    "downloads": [{
+                        "name": "Map",
+                        "url": "https://example.com/map",
+                        "path": "mods/map.jar",
+                    }],
+                    "cause": {"type": "unknown", "details": "get them"},
+                }}})
+            );
+        }
     }
 
     #[test]

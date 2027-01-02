@@ -19,6 +19,13 @@
         }
       ]
     },
+    "manualDownloads": {
+      "description": "For a plugin that delivers a pack: the files it may not download itself, which the user is\nasked to download and put in place. The pack is updated again after that, so look for them\nthere first. Ignored beside a refusal in `host` the user can lift. The launcher takes the\nfirst 500.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ManualDownloadDto"
+      }
+    },
     "message": {
       "description": "What the plugin says went wrong; shown as the cause when `host` is absent or not understood.",
       "type": "string"
@@ -600,6 +607,29 @@
             "type"
           ]
         }
+      ]
+    },
+    "ManualDownloadDto": {
+      "description": "A file the user has to download themselves. One with an address or a path that will not do is\nleft out.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "What to show for it, cut to 256 characters. The name of the file is shown for a blank\nor an absent one.",
+          "type": "string",
+          "default": ""
+        },
+        "path": {
+          "description": "Where to put it, its name included: relative to the folder of the instance, with `/`\nbetween the parts, as in `mods/map.jar`.",
+          "type": "string"
+        },
+        "url": {
+          "description": "The `http(s)` page to download it from, opened in the user's browser.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "path"
       ]
     }
   }

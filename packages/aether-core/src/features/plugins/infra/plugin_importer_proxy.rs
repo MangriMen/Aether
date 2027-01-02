@@ -6,10 +6,10 @@ use async_trait::async_trait;
 
 use crate::features::{
     instance::{
-        ImportOutcome, Importer, ImporterCapabilityMetadata, InstanceError, OptionalFilesChoice,
-        OptionalPackFiles,
+        ImportOutcome, Importer, ImporterCapabilityMetadata, InstanceError, InstanceId,
+        OptionalFilesChoice, OptionalPackFiles,
     },
-    plugins::{PluginError, PluginHandle, PluginImporterCapability},
+    plugins::{PluginCallError, PluginError, PluginHandle, PluginImporterCapability},
 };
 
 use crate::features::plugins::infra::extism::models::PluginInstanceExt;
@@ -136,7 +136,9 @@ impl Importer for PluginImporterProxy {
             }),
             Err(err) => {
                 tracing::error!("Error importing instance by plugin '{plugin_id}': {err:?}");
-                Err(refusal(&err).unwrap_or_else(|| failed(err.to_string())))
+                Err(refusal(&err)
+                    .or_else(|| manual_downloads_needed(&err, &pack_instances))
+                    .unwrap_or_else(|| failed(err.to_string())))
             }
             Ok(None) => {
                 tracing::error!(
@@ -158,22 +160,51 @@ impl Importer for PluginImporterProxy {
     }
 }
 
+/// The error of an import that stopped at files only the user can download. It names the instance
+/// the import has created, when that is one: with several, which to go on with is not known.
+fn manual_downloads_needed(
+    err: &PluginError,
+    pack_instances: &[InstanceId],
+) -> Option<InstanceError> {
+    let PluginError::FunctionCallFailed {
+        plugin_id, error, ..
+    } = err
+    else {
+        return None;
+    };
+    let PluginCallError::ManualDownloadsNeeded { downloads, details } =
+        error.without_files_changed()
+    else {
+        return None;
+    };
+
+    Some(InstanceError::ManualDownloadsNeeded {
+        plugin_id: plugin_id.to_string(),
+        instance_id: match pack_instances {
+            [instance_id] => Some(instance_id.clone()),
+            _ => None,
+        },
+        downloads: downloads.clone(),
+        details: details.clone(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use aether_core_plugin_api::v0::wire;
     use extism::{Function, Manifest, PluginBuilder, UserData, Wasm};
 
     use super::*;
-    use crate::features::instance::{CapabilityId, InstanceId, PluginId};
+    use crate::features::instance::{CapabilityId, PluginId};
     use crate::features::{
-        instance::CapabilityMetadata,
-        plugins::CommandApprovalRefusal,
+        instance::{CapabilityMetadata, PackReport},
         plugins::infra::{
             extism::models::ExtismPluginInstance,
             pack_instances::{is_deploying_packs, record_pack_instance},
             refusal::failing_plugin::{COMMAND_DENIED, HOST_REFUSED, NOT_FOUND, failing},
         },
         plugins::test_support::{answering_plugin, one_optional_file},
+        plugins::{CommandApprovalRefusal, PluginInstance, PluginInternalEvent},
     };
 
     #[rstest::rstest]
@@ -372,6 +403,75 @@ mod tests {
             "{err}"
         );
         assert!(err.to_string().contains("missing"), "{err}");
+    }
+
+    /// An importer that stops at a file to download by hand once it has created these instances.
+    struct StoppedAtDownloads {
+        created: &'static [&'static str],
+        files_changed: bool,
+    }
+
+    impl PluginInstance for StoppedAtDownloads {
+        fn get_id(&self) -> PluginId {
+            PluginId::from_static("packwiz")
+        }
+
+        fn supports(&self, _: &str) -> bool {
+            true
+        }
+
+        fn call_bytes<'b>(&'b mut self, name: &str, _: &[u8]) -> Result<&'b [u8], PluginError> {
+            for id in self.created {
+                record_pack_instance(&self.get_id(), &InstanceId::try_from(*id).unwrap());
+            }
+            let error = PluginCallError::ManualDownloadsNeeded {
+                downloads: Vec::new(),
+                details: "get them".to_owned(),
+            };
+            Err(PluginError::FunctionCallFailed {
+                function_name: name.to_owned(),
+                plugin_id: self.get_id(),
+                error: if self.files_changed {
+                    PluginCallError::FilesChanged(Box::new(error))
+                } else {
+                    error
+                },
+            })
+        }
+
+        fn handle_event(&mut self, _: &PluginInternalEvent) -> Result<PackReport, PluginError> {
+            unimplemented!()
+        }
+    }
+
+    /// The user goes on with an update of that instance, so they have to be told which it is.
+    #[tokio::test]
+    async fn should_name_the_only_instance_when_the_import_stops_at_files_to_download() {
+        for (created, files_changed, named) in [
+            (&["pack"][..], false, Some("pack")),
+            (&["pack"], true, Some("pack")),
+            (&[], false, None),
+            (&["pack", "other"], false, None),
+        ] {
+            let plugin = StoppedAtDownloads {
+                created,
+                files_changed,
+            };
+            let outcome = importer_of(PluginHandle::new(plugin))
+                .import("pack.toml", None)
+                .await;
+
+            let Err(InstanceError::ManualDownloadsNeeded {
+                instance_id,
+                details,
+                ..
+            }) = outcome.result
+            else {
+                panic!("the files should be told: {outcome:?}");
+            };
+            assert_eq!(instance_id.map(|id| id.to_string()).as_deref(), named);
+            assert_eq!(details, "get them");
+        }
     }
 
     fn failing_importer(message: &str) -> PluginImporterProxy {
