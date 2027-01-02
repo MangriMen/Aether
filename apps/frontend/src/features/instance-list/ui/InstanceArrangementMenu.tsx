@@ -16,7 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   IconButton,
-  returnFocus,
+  useMenuFocusReturn,
 } from '@/shared/ui-kit';
 
 import {
@@ -42,15 +42,7 @@ export const InstanceArrangementMenu: Component<
 > = (props) => {
   const [{ t }] = useTranslation();
 
-  // A menu that is not modal leaves the focus nowhere as it goes, and tells nobody.
-  let trigger: HTMLButtonElement | undefined;
-  const focusTrigger = () => trigger && returnFocus(trigger);
-
-  // The button has the focus first: the dialog gives it back there.
-  const openNewGroup = () => {
-    focusTrigger();
-    props.onNewGroup();
-  };
+  const { setTrigger, fromTrigger } = useMenuFocusReturn();
 
   // With no group there is nothing to stand the instances in.
   const groupings = () =>
@@ -71,10 +63,7 @@ export const InstanceArrangementMenu: Component<
             {...triggerProps}
             // Beside the ref of the menu; spread, as the types know only the one of `as`.
             {...{
-              ref: [
-                triggerProps.ref,
-                (element: HTMLButtonElement) => (trigger = element),
-              ],
+              ref: [triggerProps.ref, setTrigger],
             }}
             label={t('home.arrange.title')}
             as={IconButton}
@@ -83,8 +72,7 @@ export const InstanceArrangementMenu: Component<
           />
         )}
       />
-      {/* Later: an open menu takes the focus back. */}
-      <DropdownMenuContent onEscapeKeyDown={() => setTimeout(focusTrigger)}>
+      <DropdownMenuContent onEscapeKeyDown={fromTrigger()}>
         <DropdownMenuRadioGroup
           value={props.arrangement.order}
           onChange={(order) => props.onChange({ order: order as Order })}
@@ -121,7 +109,7 @@ export const InstanceArrangementMenu: Component<
         {/* In line with the radio items above. */}
         <DropdownMenuItem
           class='pl-8'
-          onSelect={() => setTimeout(openNewGroup)}
+          onSelect={fromTrigger(() => props.onNewGroup())}
         >
           {t('home.arrange.groups.new')}
         </DropdownMenuItem>

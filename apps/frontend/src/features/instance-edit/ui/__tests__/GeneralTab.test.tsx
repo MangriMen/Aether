@@ -68,6 +68,20 @@ describe('GeneralTab', () => {
     });
   });
 
+  it('should_focus_the_picture_button_when_its_menu_is_escaped', async () => {
+    await openIconMenu({ id: 'i1', iconPath: null });
+    const button = document.querySelector('[aria-haspopup="true"]');
+
+    menuItem('Another cube')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+
+    await waitUntil(() => {
+      expect(document.querySelector('[role="menuitem"]')).toBeNull();
+      expect(document.activeElement).toBe(button);
+    });
+  });
+
   it('should_offer_no_other_cube_when_the_instance_has_a_picture', async () => {
     await openIconMenu({ id: 'i1', iconPath: '/pictures/a.png' });
 

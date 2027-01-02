@@ -14,6 +14,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  useMenuFocusReturn,
 } from '@/shared/ui-kit';
 
 import type { InstanceCubeSource } from '../model/instanceIconProps';
@@ -47,12 +48,18 @@ export const InstanceIconDropdownButton: Component<
   );
 
   const [{ t }] = useTranslation();
+  const { setTrigger, fromTrigger } = useMenuFocusReturn();
 
   return (
     <DropdownMenu modal={false}>
       <CombinedTooltip
         as={(triggerProps: ComponentProps<typeof Button>) => (
-          <DropdownMenuTrigger as={Button} {...triggerProps} />
+          <DropdownMenuTrigger
+            as={Button}
+            {...triggerProps}
+            // Beside the ref of the menu; spread, as the types know only the one of `as`.
+            {...{ ref: [triggerProps.ref, setTrigger] }}
+          />
         )}
         label={t('instance.changeIcon')}
         aria-label={t('instance.changeIcon')}
@@ -91,13 +98,13 @@ export const InstanceIconDropdownButton: Component<
           <IconMdiImageEditOutline class='text-2xl text-muted-foreground' />
         </div>
       </CombinedTooltip>
-      <DropdownMenuContent>
+      <DropdownMenuContent onEscapeKeyDown={fromTrigger()}>
         <DropdownMenuItem
           as={Button}
           class='w-full justify-start'
           variant='ghost'
           leadingIcon={IconMdiImageOutline}
-          onSelect={props.onSelectIcon}
+          onSelect={fromTrigger(() => props.onSelectIcon?.())}
         >
           <Show
             when={props.src === undefined}
@@ -129,7 +136,7 @@ export const InstanceIconDropdownButton: Component<
             '
             variant='ghost'
             leadingIcon={IconMdiDelete}
-            onSelect={props.onRemoveIcon}
+            onSelect={fromTrigger(() => props.onRemoveIcon?.())}
           >
             {t('instance.removeIcon')}
           </DropdownMenuItem>
