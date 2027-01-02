@@ -38,7 +38,7 @@ export const ErrorDetails: Component<ErrorDetailsProps> = (props) => {
         <pre
           class='
             max-h-24 rounded-sm bg-sunken p-2 font-mono text-sm/relaxed
-            overflow-auto break-all whitespace-pre-wrap select-text
+            overflow-auto wrap-anywhere whitespace-pre-wrap select-text
           '
         >
           {props.details}
