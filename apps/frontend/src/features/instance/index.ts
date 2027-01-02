@@ -31,6 +31,8 @@ export * from './model/instanceIconProps';
 export * from './model/instanceRecency';
 export * from './model/instanceRoutes';
 export * from './model/instanceState';
+export * from './model/removalPlan';
+export * from './model/removalQueueContext';
 export { wasInstanceRemoved } from './model/removedInstances';
 export {
   getLaunchControl,
@@ -53,4 +55,5 @@ export * from './ui/InstanceMetaLine';
 export * from './ui/InstanceMoreButton';
 export * from './ui/InstanceRemoveDialog';
 export * from './ui/LeaveRemoved';
+export * from './ui/RemovalQueueProvider';
 export * from './ui/RunningInstancesProvider';

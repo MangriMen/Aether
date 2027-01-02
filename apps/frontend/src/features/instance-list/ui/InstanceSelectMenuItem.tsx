@@ -25,7 +25,7 @@ export const InstanceSelectMenuItem: Component<InstanceSelectMenuItemProps> = (
   const selection = useCardSelection();
 
   return (
-    <Show when={selection.isEnabled()}>
+    <Show when={selection.isEnabled() && !selection.isFrozen()}>
       <ContextMenuItem
         class='w-full'
         disabled={props.disabled}

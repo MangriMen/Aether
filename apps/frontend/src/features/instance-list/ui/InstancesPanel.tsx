@@ -30,6 +30,8 @@ import { InstanceArrangementMenu } from './InstanceArrangementMenu';
 import { InstanceFilters } from './InstanceFilters';
 import { InstanceGrid } from './InstanceGrid';
 import { InstanceHero } from './InstanceHero';
+import { RemovalProgressBar } from './RemovalProgressBar';
+import { RemoveSelectedDialog } from './RemoveSelectedDialog';
 import { SelectionBar } from './SelectionBar';
 
 export type InstancesPanelProps = Omit<ComponentProps<'div'>, 'ref'> & {
@@ -117,7 +119,15 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
     search?.focus();
   };
 
-  const { selection, summary, leave, takeEscape, setBar } = useSelectionPanel({
+  const {
+    selection,
+    removal,
+    summary,
+    leave,
+    finish: finishSelection,
+    takeEscape,
+    setBar,
+  } = useSelectionPanel({
     page: () => root,
     search: () => search,
     isEnabled: () => filtering.mode() === 'many',
@@ -132,7 +142,15 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
     items,
     listedIds: block.listedIds,
     collapsedKeys: collapse.collapsedKeys,
+    pinnedId: pinned.data,
   });
+
+  const showNewGroupOfSelected = () => {
+    showMyGroups();
+    // The focus goes to where the card stands now.
+    flush();
+    finishSelection();
+  };
 
   useTypeToSearch(
     () => root,
@@ -234,20 +252,48 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
           getFocusFallback={() => search}
           isGrouping={isGrouping()}
           onRetryGroups={isGroupingFailed() ? groups.refetch : undefined}
-          hasBottomBar={selection.isMode()}
+          hasBottomBar={selection.isMode() || !!removal.progress()}
         />
         {/* Always there, so that a change of its text is read out. */}
         <span role='status' class='sr-only'>
-          {selection.isMode() ? summary() : undefined}
+          {summary()}
         </span>
         {/* In the page: Escape and Ctrl+A are listened to only there. */}
-        <Show when={selection.isMode()}>
-          <SelectionBar
-            ref={setBar}
-            selection={selection}
-            summary={summary()}
-            onClose={leave}
-          />
+        <Show
+          when={removal.progress()}
+          fallback={
+            <Show when={selection.isMode()}>
+              <SelectionBar
+                ref={setBar}
+                selection={selection}
+                summary={summary()}
+                onRemove={removal.ask}
+                onClose={leave}
+                onAddedToGroup={finishSelection}
+                onNewGroupSaved={showNewGroupOfSelected}
+              />
+            </Show>
+          }
+        >
+          {(progress) => (
+            <RemovalProgressBar
+              ref={removal.setProgressBar}
+              progress={progress()}
+              summary={summary()!}
+              onStop={removal.stop}
+            />
+          )}
+        </Show>
+        <Show when={removal.plan()}>
+          {(plan) => (
+            <RemoveSelectedDialog
+              plan={plan()}
+              open={removal.isAsking()}
+              onOpenChange={removal.setIsAsking}
+              onConfirm={removal.confirm}
+              onCloseAutoFocus={removal.onCloseAutoFocus}
+            />
+          )}
         </Show>
       </div>
     </InstanceSelectionContext>
