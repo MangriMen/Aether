@@ -50,7 +50,8 @@ export const InstanceSelectMark: Component<InstanceSelectMarkProps> = (
         }
       }}
     >
-      <div inert class='bg-surface rounded-sm pointer-events-none flex'>
+      {/* Opaque: it lies over the picture, which the faint box would be lost on. */}
+      <div inert class='bg-popover rounded-sm pointer-events-none flex'>
         <Checkbox checked={selection.isSelected(props.instance)} />
       </div>
     </div>

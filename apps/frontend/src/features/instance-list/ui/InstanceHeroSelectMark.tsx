@@ -35,7 +35,6 @@ export const InstanceHeroSelectMark: Component<{ instance: Instance }> = (
       )}
     >
       <Checkbox
-        class='bg-surface rounded-sm'
         checked={selection.isSelected(props.instance)}
         onChange={() => selection.toggle(props.instance, HERO_PLACE)}
         label={

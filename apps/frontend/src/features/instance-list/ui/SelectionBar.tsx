@@ -1,12 +1,15 @@
 import type { Component } from 'solid-js';
 
 import IconMdiClose from '~icons/mdi/close';
-import { Show } from 'solid-js';
+import { onSettled, Show } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
 import type { InstanceSelection } from '../lib/useInstanceSelection';
+
+/** How far the toasts of the app stand from the bottom of the window. */
+const TOAST_LIFT = '--toast-lift';
 
 export type SelectionBarProps = {
   ref?: (element: HTMLDivElement) => void;
@@ -24,6 +27,15 @@ export const SelectionBar: Component<SelectionBarProps> = (props) => {
   const [{ t }] = useTranslation();
 
   let bar: HTMLDivElement | undefined;
+
+  // Toasts come from the bottom too, and would lie over the bar: they are raised above it.
+  onSettled(() => {
+    const { style } = document.documentElement;
+
+    style.setProperty(TOAST_LIFT, '3.5rem');
+
+    return () => style.removeProperty(TOAST_LIFT);
+  });
 
   const selectAll = () => {
     // The button goes with what it selected: its neighbour takes the focus.
