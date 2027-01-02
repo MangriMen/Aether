@@ -1585,7 +1585,7 @@
     "accessRunsProgram": "Один и тот же запуск без вопроса",
     "allowedHosts": "Доступ к сети",
     "allowedHostsDescription": "Сайты, к которым плагин может обращаться.",
-    "allowedHostsNone": "Нет — плагин не выполняет сетевых запросов.",
+    "allowedHostsNone": "Нет — сам плагин в сеть не обращается.",
     "allowedHostsWide": "Подходит почти любому сайту: плагин может отправить данные куда угодно."
   },
   "pluginSettings": {

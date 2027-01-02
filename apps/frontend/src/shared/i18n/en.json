@@ -1585,7 +1585,7 @@
     "accessRunsProgram": "The same run without asking",
     "allowedHosts": "Network access",
     "allowedHostsDescription": "The sites the plugin may contact.",
-    "allowedHostsNone": "None — the plugin makes no network requests.",
+    "allowedHostsNone": "None — the plugin itself makes no network requests.",
     "allowedHostsWide": "Matches almost any site: the plugin could send data anywhere."
   },
   "pluginSettings": {
