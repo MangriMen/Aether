@@ -73,16 +73,27 @@ export const useSelectionPanel = (options: {
   };
 
   /** Ends the selection; the focus does not go with the bar. */
-  const leave = () => {
+  const leave = (isFocusLost = false) => {
     const wasInBar = !!bar?.contains(document.activeElement);
     const place = selection.returnPlace();
 
     selection.clear();
 
-    if (wasInBar) {
+    if (wasInBar || isFocusLost) {
       flush();
       focusPlace(options.page(), place, options.search());
     }
+  };
+
+  /** Ends the selection after an action, which may have left the focus nowhere. */
+  const finish = () => {
+    const active = document.activeElement;
+
+    // A dialog on its way out still holds the focus.
+    leave(
+      active === document.body ||
+        !!active?.closest('[role="dialog"][data-closed]'),
+    );
   };
 
   useSelectionKeys(options.page, selection);
@@ -90,7 +101,8 @@ export const useSelectionPanel = (options: {
   return {
     selection,
     summary,
-    leave,
+    leave: () => leave(),
+    finish,
     /** For an Escape on the page: `true` when there was a selection to end. */
     takeEscape: () => {
       if (!selection.isMode()) {

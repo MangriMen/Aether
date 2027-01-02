@@ -944,6 +944,9 @@
     },
     "instances": "Instances",
     "selection": {
+      "addToGroup": "Add to group",
+      "added": "Added to “{{group}}”: {{added}}",
+      "alreadyInGroup": "Already in “{{group}}”",
       "clear": "Clear selection",
       "hidden": "hidden: {{hidden}}",
       "label": "Selected instances",

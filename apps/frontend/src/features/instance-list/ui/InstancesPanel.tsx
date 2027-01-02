@@ -117,7 +117,14 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
     search?.focus();
   };
 
-  const { selection, summary, leave, takeEscape, setBar } = useSelectionPanel({
+  const {
+    selection,
+    summary,
+    leave,
+    finish: finishSelection,
+    takeEscape,
+    setBar,
+  } = useSelectionPanel({
     page: () => root,
     search: () => search,
     isEnabled: () => filtering.mode() === 'many',
@@ -133,6 +140,13 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
     listedIds: block.listedIds,
     collapsedKeys: collapse.collapsedKeys,
   });
+
+  const showNewGroupOfSelected = () => {
+    showMyGroups();
+    // The focus goes to where the card stands now.
+    flush();
+    finishSelection();
+  };
 
   useTypeToSearch(
     () => root,
@@ -247,6 +261,8 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
             selection={selection}
             summary={summary()}
             onClose={leave}
+            onAddedToGroup={finishSelection}
+            onNewGroupSaved={showNewGroupOfSelected}
           />
         </Show>
       </div>
