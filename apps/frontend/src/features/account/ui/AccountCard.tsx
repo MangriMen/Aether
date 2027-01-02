@@ -44,7 +44,15 @@ export const AccountCard = <T extends ValidComponent = 'div'>(
 
   return (
     <Polymorphic
-      class={cn('h-12 rounded-md flex shrink-0 items-center', props.class)}
+      class={cn(
+        // Not positioned: a leaving row of the list is made `absolute`, which this would undo.
+        'h-12 rounded-md flex shrink-0 items-center',
+        {
+          'bg-secondary/secondary': props.active,
+          'hover:bg-accent/hover focus-within:bg-accent/hover': !props.active,
+        },
+        props.class,
+      )}
       {...others}
     >
       <AccountButton
@@ -65,9 +73,13 @@ export const AccountCard = <T extends ValidComponent = 'div'>(
         placement='right'
         gutter={12}
         as={IconButton}
+        // Quiet until it is pointed at.
         class='
-          hover:bg-destructive!
-          h-full shrink-0 rounded-l-none
+          mr-1 size-8 text-muted-foreground
+          enabled:hover:bg-destructive/hover
+          enabled:hover:text-destructive-soft-foreground
+          shrink-0
+          [&_svg]:fill-current
         '
         variant='ghost'
         icon={IconMdiDelete}
