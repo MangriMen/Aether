@@ -7,6 +7,7 @@ import {
   validate,
   type FormStore,
 } from '@formisch/solid/v2';
+import { platform } from '@tauri-apps/plugin-os';
 import { type Accessor, type Component } from 'solid-js';
 
 import { translateFormError, useTranslation } from '@/shared/i18n';
@@ -22,6 +23,7 @@ import type {
 
 import { getHookDisplayValue } from '../model/hooksDisplay';
 import { normalizeHookCommand } from '../model/parseCommandLine';
+import { getExampleKeys } from '../model/platformExamples';
 
 export type HookTextFieldProps = {
   fieldConfig: HookFieldConfig;
@@ -56,9 +58,7 @@ export const HookTextField: Component<HookTextFieldProps> = (props) => {
             inputProps={{
               ...field.props,
               type: 'text',
-              placeholder: t(
-                'instanceSettings.hookSettings.enterCommandPlaceholder',
-              ),
+              placeholder: t(getExampleKeys(platform()).command),
               onBlur: async () => {
                 field.props.onBlur?.();
                 await validate(props.form);

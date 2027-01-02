@@ -9,6 +9,7 @@ import { OverrideCheckbox } from './OverrideCheckbox';
 
 export type OverridableEntryProps = {
   title: string | undefined;
+  titleAddon?: JSX.Element;
   /** The setting of an instance, which may take the default value instead of its own. */
   overridable?: boolean;
   isInheritance?: boolean;
@@ -27,6 +28,7 @@ export const OverridableEntry: Component<OverridableEntryProps> = (props) => {
   return (
     <SettingsEntry
       title={props.title}
+      titleAddon={props.titleAddon}
       description={props.overridable ? note : undefined}
       // The checkbox of an instance stands under the title, at the left edge, before the control.
       isStacked={props.overridable}

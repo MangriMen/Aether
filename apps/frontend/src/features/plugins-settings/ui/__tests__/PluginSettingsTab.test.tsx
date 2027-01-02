@@ -131,9 +131,14 @@ const SECTIONS = { hosts: 'Allowed hosts', folders: 'Allowed paths' };
 const list = (container: HTMLElement, kind: keyof typeof SECTIONS) =>
   group(container, SECTIONS[kind])!;
 
+const PATH_PLACEHOLDERS = {
+  host: 'Folder on this computer',
+  plugin: 'Path inside the plugin',
+} as const;
+
 const pathInput = (root: Element, side: 'host' | 'plugin') =>
   root.querySelector<HTMLInputElement>(
-    `input[placeholder="Enter ${side} path"]`,
+    `input[placeholder="${PATH_PLACEHOLDERS[side]}"]`,
   )!;
 
 const rows = (container: HTMLElement, kind: keyof typeof SECTIONS) =>

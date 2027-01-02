@@ -5,6 +5,8 @@ import type { Component } from 'solid-js';
 import { Dynamic } from '@solidjs/web';
 import { createSignal, merge, Show, omit } from 'solid-js';
 
+import { cn } from '@/shared/utils';
+
 import type { ButtonProps } from '../primitives/Button';
 import type { DialogContentProps } from '../primitives/Dialog';
 
@@ -24,6 +26,7 @@ export type CombinedDialogProps = DialogRootProps &
   Pick<DialogContentProps, 'variant'> & {
     header?: JSX.Element;
     description?: JSX.Element;
+    descriptionClass?: string;
     /**
      * More about what is asked, below the description and not a part of it: it may arrive while
      * the dialog is open, and it brings its own scrolling.
@@ -60,6 +63,7 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
     'variant',
     'header',
     'description',
+    'descriptionClass',
     'details',
     'buttonOkVariant',
     'safeDefault',
@@ -130,11 +134,14 @@ export const CombinedDialog: Component<CombinedDialogProps> = (props) => {
             <DialogDescription
               // A scroller has to be focusable to be scrolled by the keyboard.
               tabindex={0}
-              class='
-                min-h-0 rounded-sm text-base wrap-anywhere overflow-y-auto
-                focus-visible:ring-ring focus-visible:ring-2
-                focus-visible:outline-none focus-visible:ring-inset
-              '
+              class={cn(
+                `
+                  min-h-0 rounded-sm text-base wrap-anywhere overflow-y-auto
+                  focus-visible:ring-ring focus-visible:ring-2
+                  focus-visible:outline-none focus-visible:ring-inset
+                `,
+                mergedProps.descriptionClass,
+              )}
             >
               {mergedProps.description}
             </DialogDescription>

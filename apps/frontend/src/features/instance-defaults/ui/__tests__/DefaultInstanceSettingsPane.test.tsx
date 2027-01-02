@@ -74,9 +74,7 @@ const widthInput = (container: HTMLElement) =>
   container.querySelector<HTMLInputElement>('input[aria-label="Window width"]');
 
 const preLaunchInput = (container: HTMLElement) =>
-  container.querySelector<HTMLInputElement>(
-    'input[placeholder="Enter command"]',
-  )!;
+  container.querySelector<HTMLInputElement>('input[placeholder$="--flag"]')!;
 
 const showsForms = (container: HTMLElement, width: string) =>
   waitUntil(() => expect(widthInput(container)?.value).toBe(width));

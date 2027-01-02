@@ -81,7 +81,7 @@ export const isDowngrade = (
       isOlderGame(game, instance.gameVersion),
     ));
 
-/** What the question about installing a version of the pack says. */
+/** What the question about installing a version of the pack says, in paragraphs. */
 export const describeInstall = (
   t: TFunction,
   gameChange?: GameChange,
@@ -102,7 +102,7 @@ export const describeInstall = (
     sentences.push(t(key, { game: gameChange.game }));
   }
 
-  return sentences.join(' ');
+  return sentences.join('\n\n');
 };
 
 /** The same for the version the update itself picks, as far as the check knows of it. */

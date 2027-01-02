@@ -17,6 +17,8 @@ import { cn } from '@/shared/utils';
 
 export type SettingsEntryProps = KobalteDomProps<'div'> & {
   title?: string | JSX.Element;
+  /** Stands beside the title without being a part of the name it gives. */
+  titleAddon?: JSX.Element;
   description?: string | JSX.Element;
   /** Id for the title element, when the caller has to provide the label context itself. */
   titleId?: string;
@@ -44,6 +46,7 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
   const others = omit(
     props,
     'title',
+    'titleAddon',
     'description',
     'titleId',
     'isStacked',
@@ -81,9 +84,12 @@ export const SettingsEntry: Component<SettingsEntryProps> = (props) => {
           })}
         >
           <Show when={props.title}>
-            <FieldLabel id={titleId()} class='text-sm font-medium'>
-              {props.title}
-            </FieldLabel>
+            <div class='gap-1 flex items-center'>
+              <FieldLabel id={titleId()} class='text-sm font-medium'>
+                {props.title}
+              </FieldLabel>
+              {props.titleAddon}
+            </div>
           </Show>
           <Show when={props.description}>
             {/* Not a `p`: a description may hold blocks, as a load error */}

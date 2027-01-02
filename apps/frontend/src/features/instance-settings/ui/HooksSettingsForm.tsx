@@ -16,6 +16,7 @@ import {
   type HooksSettingsSchemaInput,
   type HooksSettingsSchemaOutput,
 } from '../model/hooksSettingsSchema';
+import { HooksHelp } from './HooksHelp';
 import { HookTextField } from './HookTextField';
 import { OverridableEntry } from './OverridableEntry';
 
@@ -74,6 +75,7 @@ export const HooksSettingsForm: Component<HooksSettingsFormProps> = (props) => {
             <>
               <OverridableEntry
                 title={t('instanceSettings.hookSettings.title')}
+                titleAddon={<HooksHelp />}
                 overridable={props.overridable}
                 isInheritance={isDisabled()}
                 overrideLabel={t('instanceSettings.customHooksSettings')}
