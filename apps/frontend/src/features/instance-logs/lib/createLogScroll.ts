@@ -2,6 +2,8 @@ import type { Virtualizer } from '@tanstack/virtual-core';
 
 import { createEffect, createSignal, untrack } from 'solid-js';
 
+import { singleFlight } from '@/shared/utils';
+
 import type { LogLine } from '../model/logLines';
 
 import { LOAD_MORE_THRESHOLD_PX, STICK_THRESHOLD_PX } from '../model/constants';
@@ -16,25 +18,6 @@ export type LogScrollProps = {
   onLoadOlder: () => Promise<void>;
   onLoadNewer: () => Promise<void>;
   onReloadTail: () => Promise<void>;
-};
-
-/** A call that is let through only when the one before it is done. */
-const singleFlight = (task: () => Promise<void>) => {
-  let busy = false;
-
-  return async () => {
-    if (busy) {
-      return;
-    }
-
-    busy = true;
-
-    try {
-      await task();
-    } finally {
-      busy = false;
-    }
-  };
 };
 
 /**

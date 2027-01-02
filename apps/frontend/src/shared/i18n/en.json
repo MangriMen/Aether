@@ -1212,7 +1212,8 @@
     },
     "icon": "Instance picture",
     "selectIcon": "Select picture",
-    "removeIcon": "Remove picture"
+    "removeIcon": "Remove picture",
+    "otherCube": "Another cube"
   },
   "instanceSettings": {
     "tab": {

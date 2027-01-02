@@ -33,6 +33,7 @@ export type GeneralSettingsFormProps = Omit<
   /** A returned promise that rejects puts the stored name back into the field. */
   onRename?: (name: string) => Promise<unknown> | void;
   onIconChange?: (path: string | null) => unknown;
+  onRollCube?: () => void;
 };
 
 export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
@@ -45,6 +46,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
     'initialValues',
     'onRename',
     'onIconChange',
+    'onRollCube',
     'class',
   );
 
@@ -109,6 +111,7 @@ export const GeneralSettingsForm: Component<GeneralSettingsFormProps> = (
           cube={props.cube}
           onSelectIcon={handleSelectIcon}
           onRemoveIcon={handleRemoveIcon}
+          onRollCube={props.onRollCube}
         />
         <Field of={form} path={['name']}>
           {(field) => (

@@ -3,6 +3,7 @@ import type { ComponentProps } from '@solidjs/web';
 import IconMdiDelete from '~icons/mdi/delete';
 import IconMdiImageEditOutline from '~icons/mdi/image-edit-outline';
 import IconMdiImageOutline from '~icons/mdi/image-outline';
+import IconMdiRefresh from '~icons/mdi/refresh';
 import { Show, type Component, omit } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
@@ -13,6 +14,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  useMenuFocusReturn,
 } from '@/shared/ui-kit';
 
 import type { InstanceCubeSource } from '../model/instanceIconProps';
@@ -27,6 +29,8 @@ export type InstanceIconDropdownButtonProps = ComponentProps<'div'> & {
   cube?: InstanceCubeSource | undefined;
   onSelectIcon?: () => void;
   onRemoveIcon?: () => void;
+  /** Offered while the instance shows its cube. */
+  onRollCube?: () => void;
 };
 
 export const InstanceIconDropdownButton: Component<
@@ -39,16 +43,23 @@ export const InstanceIconDropdownButton: Component<
     'cube',
     'onSelectIcon',
     'onRemoveIcon',
+    'onRollCube',
     'class',
   );
 
   const [{ t }] = useTranslation();
+  const { setTrigger, fromTrigger } = useMenuFocusReturn();
 
   return (
     <DropdownMenu modal={false}>
       <CombinedTooltip
         as={(triggerProps: ComponentProps<typeof Button>) => (
-          <DropdownMenuTrigger as={Button} {...triggerProps} />
+          <DropdownMenuTrigger
+            as={Button}
+            {...triggerProps}
+            // Beside the ref of the menu; spread, as the types know only the one of `as`.
+            {...{ ref: [triggerProps.ref, setTrigger] }}
+          />
         )}
         label={t('instance.changeIcon')}
         aria-label={t('instance.changeIcon')}
@@ -87,13 +98,13 @@ export const InstanceIconDropdownButton: Component<
           <IconMdiImageEditOutline class='text-2xl text-muted-foreground' />
         </div>
       </CombinedTooltip>
-      <DropdownMenuContent>
+      <DropdownMenuContent onEscapeKeyDown={fromTrigger()}>
         <DropdownMenuItem
           as={Button}
           class='w-full justify-start'
           variant='ghost'
           leadingIcon={IconMdiImageOutline}
-          onSelect={props.onSelectIcon}
+          onSelect={fromTrigger(() => props.onSelectIcon?.())}
         >
           <Show
             when={props.src === undefined}
@@ -102,6 +113,19 @@ export const InstanceIconDropdownButton: Component<
             {t('instance.selectIcon')}
           </Show>
         </DropdownMenuItem>
+        <Show when={props.src === undefined && props.onRollCube}>
+          {/* The menu stays open, so that cubes can be tried one after another. */}
+          <DropdownMenuItem
+            as={Button}
+            class='w-full justify-start'
+            variant='ghost'
+            leadingIcon={IconMdiRefresh}
+            closeOnSelect={false}
+            onSelect={props.onRollCube}
+          >
+            {t('instance.otherCube')}
+          </DropdownMenuItem>
+        </Show>
         <Show when={props.src !== undefined}>
           <DropdownMenuItem
             as={Button}
@@ -112,7 +136,7 @@ export const InstanceIconDropdownButton: Component<
             '
             variant='ghost'
             leadingIcon={IconMdiDelete}
-            onSelect={props.onRemoveIcon}
+            onSelect={fromTrigger(() => props.onRemoveIcon?.())}
           >
             {t('instance.removeIcon')}
           </DropdownMenuItem>

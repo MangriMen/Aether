@@ -20,11 +20,12 @@ export const GeneralTab: Component<GeneralTabProps> = (props) => {
 
   const editInstanceIcon = useEditInstanceIcon();
 
-  const { initialValues, onRename, onIconChange } = useGeneralSettingsHandler({
-    instance: () => props.instance,
-    editInstance: (args) => props.editInstance(args),
-    editInstanceIcon: editInstanceIcon.mutate,
-  });
+  const { initialValues, onRename, onIconChange, onRollCube } =
+    useGeneralSettingsHandler({
+      instance: () => props.instance,
+      editInstance: (args) => props.editInstance(args),
+      editInstanceIcon: editInstanceIcon.mutate,
+    });
 
   return (
     <>
@@ -35,6 +36,7 @@ export const GeneralTab: Component<GeneralTabProps> = (props) => {
           initialValues={initialValues}
           onRename={onRename}
           onIconChange={onIconChange}
+          onRollCube={onRollCube}
           {...others}
         />
       </SettingsGroup>

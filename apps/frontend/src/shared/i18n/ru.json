@@ -1212,7 +1212,8 @@
     },
     "icon": "Картинка инстанса",
     "selectIcon": "Выбрать картинку",
-    "removeIcon": "Убрать картинку"
+    "removeIcon": "Убрать картинку",
+    "otherCube": "Другой куб"
   },
   "instanceSettings": {
     "tab": {
