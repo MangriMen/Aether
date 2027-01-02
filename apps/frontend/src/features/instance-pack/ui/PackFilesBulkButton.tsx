@@ -29,7 +29,6 @@ export const PackFilesBulkButton: Component<PackFilesBulkButtonProps> = (
   return (
     <Button
       variant='secondary'
-      class='aria-disabled:cursor-not-allowed aria-disabled:opacity-50'
       disabled={props.disabled}
       // Its own click leaves nothing to take: disabled, it would lose the focus.
       aria-disabled={isNothingToTake() ? 'true' : undefined}

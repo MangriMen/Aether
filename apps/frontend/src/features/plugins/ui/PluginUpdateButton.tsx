@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { createMemo, Show, type Component } from 'solid-js';
+import { createMemo, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
@@ -60,30 +60,36 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
     }
   };
 
-  return (
-    <>
-      {/* One button before the check and after it, so that the focus stays on it. */}
-      <Show when={!latestTag()}>
-        <Button
-          size='sm'
-          variant={hasChecked() ? 'ghost' : 'default'}
-          onClick={handleCheckUpdates}
-          loading={hasChecked() ? checkUpdates.isPending : isChecking()}
-        >
-          {hasChecked() ? t('plugins.upToDate') : t('plugins.checkUpdates')}
-        </Button>
-      </Show>
+  const isUpToDate = () => hasChecked() && !latestTag();
 
-      <Show when={latestTag()}>
-        <Button
-          size='sm'
-          onClick={handleUpdate}
-          disabled={checkUpdates.isPending || (isBusy() && !isUpdating())}
-          loading={isUpdating()}
-        >
-          {t('plugins.update')}
-        </Button>
-      </Show>
-    </>
+  const isLoading = () => {
+    if (latestTag()) {
+      return isUpdating();
+    }
+
+    return hasChecked() ? checkUpdates.isPending : isChecking();
+  };
+
+  const label = () => {
+    if (latestTag()) {
+      return t('plugins.update');
+    }
+
+    return hasChecked() ? t('plugins.upToDate') : t('plugins.checkUpdates');
+  };
+
+  // One button for the check, its answer and the update, so that the focus stays on it.
+  return (
+    <Button
+      size='sm'
+      variant={isUpToDate() ? 'ghost' : 'default'}
+      onClick={() => (latestTag() ? handleUpdate() : handleCheckUpdates())}
+      disabled={
+        !!latestTag() && (checkUpdates.isPending || (isBusy() && !isUpdating()))
+      }
+      loading={isLoading()}
+    >
+      {label()}
+    </Button>
   );
 };

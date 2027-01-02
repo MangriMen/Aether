@@ -4,7 +4,6 @@ import type { RemovalProgress } from '@/features/instance';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
 
 import { useToastLift } from '../lib/useToastLift';
 import {
@@ -42,7 +41,6 @@ export const RemovalProgressBar: Component<RemovalProgressBarProps> = (
           data-removal-stop=''
           variant='secondary'
           size='sm'
-          class={cn({ 'opacity-50': props.progress.isStopping })}
           aria-disabled={props.progress.isStopping ? 'true' : undefined}
           onClick={() => props.onStop()}
           // The Enter that said "Delete" may still be held as the focus comes here.

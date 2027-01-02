@@ -77,7 +77,6 @@ export const LinkSourcesChoice: Component<LinkSourcesChoiceProps> = (props) => {
         {/* `aria-disabled`: the dialog puts the focus here before the sources are known. */}
         <Button
           ref={props.mainRef}
-          class='aria-disabled:cursor-not-allowed aria-disabled:opacity-50'
           aria-disabled={canStart() ? undefined : 'true'}
           onClick={props.onStart}
         >

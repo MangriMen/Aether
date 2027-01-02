@@ -76,7 +76,7 @@ const PluginUpdateBody: Component<{
 
   let cancelButton: HTMLButtonElement | undefined;
 
-  // Both buttons were disabled for the update, so the focus is out of the dialog by now.
+  // A failure can turn the pressed button off, which would leave the focus out of the dialog.
   createEffect(
     () => failure() !== undefined && !updatePlugin.isPending,
     (isAskedAgain) => {

@@ -36,10 +36,7 @@ export const FindSourcesButton: Component<FindSourcesButtonProps> = (props) => {
         label={sources.blockedReason() ?? label()}
         disableTooltip={!sources.blockedReason() && !isNarrow()}
         variant='secondary'
-        class='
-          shrink-0
-          aria-disabled:cursor-not-allowed aria-disabled:opacity-50
-        '
+        class='shrink-0'
         size={isNarrow() ? 'icon' : 'default'}
         leadingIcon={IconMdiFileSearch}
         aria-label={isNarrow() ? label() : undefined}

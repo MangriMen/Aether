@@ -2,7 +2,6 @@ import { createSignal, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
 
 import { useCheckedEnable } from '../lib/useCheckedEnable';
 
@@ -48,9 +47,7 @@ export const ToastEnableButton: Component<ToastEnableButtonProps> = (props) => {
       <Button
         variant='secondary'
         size='sm'
-        class={cn('self-start justify-self-start', {
-          'opacity-50': isPending() || isDone(),
-        })}
+        class='self-start justify-self-start'
         // Not `disabled`: that would drop the focus of the keyboard.
         aria-disabled={isPending() || isDone() ? 'true' : undefined}
         onClick={() => void handleClick()}

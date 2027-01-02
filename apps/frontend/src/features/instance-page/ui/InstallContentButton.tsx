@@ -94,10 +94,7 @@ export const InstallContentButton: Component<InstallContentButtonProps> = (
         label={props.blockedReason}
         disableTooltip={!props.blockedReason}
         variant={props.blockedReason ? 'secondary' : 'default'}
-        class='
-          min-w-max rounded-r-none
-          aria-disabled:cursor-not-allowed aria-disabled:opacity-50
-        '
+        class='min-w-max rounded-r-none'
         leadingIcon={IconMdiPlus}
         aria-disabled={props.blockedReason ? 'true' : undefined}
         onClick={() => {
