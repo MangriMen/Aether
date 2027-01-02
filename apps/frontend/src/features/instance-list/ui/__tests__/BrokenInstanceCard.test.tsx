@@ -41,7 +41,7 @@ const mount = (instance: BrokenInstance) => {
   dispose = render(
     () => (
       <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
-        <BrokenInstanceCard instance={instance} />
+        <BrokenInstanceCard instance={instance} place='card' />
       </I18nProvider>
     ),
     container,

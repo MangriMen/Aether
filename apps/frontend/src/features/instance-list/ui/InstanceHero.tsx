@@ -13,6 +13,7 @@ import { useTranslation } from '@/shared/i18n';
 import { cn } from '@/shared/utils';
 
 import { useFitName } from '../lib/useFitName';
+import { useCardSelection } from '../model/selectionContext';
 import {
   HERO_MENU_ATTRIBUTE,
   InstanceHeroActions,
@@ -20,6 +21,7 @@ import {
 } from './InstanceHeroActions';
 import { InstanceHeroName } from './InstanceHeroName';
 import { InstanceHeroPinMark } from './InstanceHeroPinMark';
+import { InstanceHeroSelectMark } from './InstanceHeroSelectMark';
 
 export type InstanceHeroProps = Omit<
   InstanceHeroActionsProps,
@@ -54,6 +56,24 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
   );
 
   let section: HTMLElement | undefined;
+  let actions: HTMLDivElement | undefined;
+
+  const selection = useCardSelection();
+  // Not for a block that the search has not found: it counts as hidden.
+  const isSelectable = () =>
+    selection.isEnabled() && selection.isOnScreen(props.instance);
+
+  // Its buttons are off while something is selected: the checkbox takes their focus.
+  createEffect(
+    () => selection.isMode(),
+    (isMode) => {
+      if (isMode && actions?.contains(document.activeElement)) {
+        section
+          ?.querySelector<HTMLElement>('[data-select-mark] input')
+          ?.focus();
+      }
+    },
+  );
 
   // With another instance in the block a press of the same button would do its thing to it.
   createEffect(
@@ -78,16 +98,19 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
       data-flight-scope={props.instance.id}
       // No scroll anchor in it: its words move as the name is measured, and the list would be
       // scrolled after them, away from the place Back has brought it to.
-      class={cn('mb-3 flex shrink-0 @container-size [overflow-anchor:none]', {
-        // 45% of the window, but a tall enough window keeps room under it for the filters and
-        // a whole row of cards: 332px with the title bar.
-        'h-[clamp(148px,45vh,560px)] [@media(min-height:600px)]:h-[clamp(148px,min(45vh,100vh-332px),560px)]':
-          isUsual(),
-        // With only a few instances it takes what their cards leave of the page, and is never
-        // lower than this.
-        'gap-4 grow basis-39 [@media(min-height:600px)]:basis-52 [@media(min-height:900px)]:basis-76':
-          props.isLarge,
-      })}
+      class={cn(
+        'group/hero relative mb-3 flex shrink-0 @container-size [overflow-anchor:none]',
+        {
+          // 45% of the window, but a tall enough window keeps room under it for the filters and
+          // a whole row of cards: 332px with the title bar.
+          'h-[clamp(148px,45vh,560px)] [@media(min-height:600px)]:h-[clamp(148px,min(45vh,100vh-332px),560px)]':
+            isUsual(),
+          // With only a few instances it takes what their cards leave of the page, and is never
+          // lower than this.
+          'gap-4 grow basis-39 [@media(min-height:600px)]:basis-52 [@media(min-height:900px)]:basis-76':
+            props.isLarge,
+        },
+      )}
     >
       <div
         // Never narrower than its buttons; `useFitName` counts the same width.
@@ -126,8 +149,12 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
             instance={props.instance}
           />
           <div
-            ref={setActions}
-            class='col-span-2 row-start-3 mt-3 flex w-max items-center gap-2 min-[900px]:mt-5 min-[1500px]:roomy-block:mt-7 tall-block:row-start-4'
+            ref={[setActions, (element: HTMLDivElement) => (actions = element)]}
+            class={cn(
+              'col-span-2 row-start-3 mt-3 flex w-max items-center gap-2 min-[900px]:mt-5 min-[1500px]:roomy-block:mt-7 tall-block:row-start-4',
+              { 'opacity-50': selection.isMode() },
+            )}
+            inert={selection.isMode()}
           >
             <InstanceHeroActions
               instance={props.instance}
@@ -159,6 +186,9 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
       />
       <Show when={isUsual()}>
         <div class='grow-35' />
+      </Show>
+      <Show when={isSelectable()}>
+        <InstanceHeroSelectMark instance={props.instance} />
       </Show>
     </section>
   );

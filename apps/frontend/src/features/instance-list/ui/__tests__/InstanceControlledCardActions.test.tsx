@@ -66,7 +66,11 @@ const mount = (
   const Card = () => (
     <QueryClientProvider client={new QueryClient()}>
       <RunningInstancesProvider>
-        <InstanceControlledCard instance={instance} view={getView()} />
+        <InstanceControlledCard
+          instance={instance}
+          view={getView()}
+          place='card'
+        />
         <Toaster />
       </RunningInstancesProvider>
     </QueryClientProvider>

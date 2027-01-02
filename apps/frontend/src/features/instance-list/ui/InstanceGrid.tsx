@@ -61,6 +61,8 @@ export type InstanceGridProps = {
   onRetryGroups?: () => void;
   /** A group was created from the menu of a card. */
   onNewGroupSaved?: () => void;
+  /** Something lies over the bottom of the list. */
+  hasBottomBar?: boolean;
 };
 
 /** The cards of the instances, and what stands in their place. */
@@ -124,6 +126,8 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
           'grid flex-1': !props.isFew,
           'flex shrink-0 flex-wrap gap-2 min-[900px]:gap-3 min-[1500px]:gap-4':
             props.isFew,
+          // And from under the selection bar.
+          '**:focus:scroll-mb-16': props.hasBottomBar,
           'content-start': !props.isEmpty,
           // In the middle of the page: there is nothing else on it.
           'content-center': props.isEmpty,
@@ -185,6 +189,7 @@ export const InstanceGrid: Component<InstanceGridProps> = (props) => {
             <InstanceCardSlot
               instance={instance()}
               view={cardView()}
+              place={first.key}
               hidden={!shownKeys().has(first.key)}
               holdMenu={props.holdMenu}
               holdDialog={props.holdDialog}

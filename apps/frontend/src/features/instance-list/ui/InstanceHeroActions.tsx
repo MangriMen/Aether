@@ -14,6 +14,10 @@ import { useInstanceGroupsMenu } from '@/features/instance-groups';
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
 
+import { HERO_PLACE } from '../model/selection';
+import { useCardSelection } from '../model/selectionContext';
+import { InstanceSelectMenuItem } from './InstanceSelectMenuItem';
+
 /** Marks the button of the menu: the focus comes back to it. */
 export const HERO_MENU_ATTRIBUTE = 'data-hero-menu';
 
@@ -33,6 +37,7 @@ export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
   const [{ t }] = useTranslation();
   const navigate = useNavigate();
   const [, { get }] = useRunningInstancesContext();
+  const selection = useCardSelection();
 
   const groupsMenu = useInstanceGroupsMenu(() => props.instance.id, {
     onNewGroupSaved: () => props.onNewGroupSaved?.(),
@@ -72,7 +77,23 @@ export const InstanceHeroActions: Component<InstanceHeroActionsProps> = (
         }}
         onOpenChange={groupsMenu.onOpenChange}
         onRemoveDialogOpenChange={groupsMenu.onRemoveDialogOpenChange}
-        extraItems={props.hasGroupsMenu ? groupsMenu.extraItems : undefined}
+        extraItems={
+          props.hasGroupsMenu
+            ? (afterMenuClosed, isDisabled) => (
+                <>
+                  <Show when={selection.isOnScreen(props.instance)}>
+                    <InstanceSelectMenuItem
+                      instance={props.instance}
+                      place={HERO_PLACE}
+                      afterMenuClosed={afterMenuClosed}
+                      disabled={isDisabled()}
+                    />
+                  </Show>
+                  {groupsMenu.extraItems(afterMenuClosed, isDisabled)}
+                </>
+              )
+            : undefined
+        }
       />
     </div>
   );

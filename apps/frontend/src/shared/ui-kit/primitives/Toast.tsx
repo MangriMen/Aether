@@ -84,8 +84,9 @@ const Toaster = <T extends ValidComponent = 'div'>(
           }
           class={cn(
             `
-              group/toasts right-0 bottom-0 gap-1
-              max-h-[calc(100vh-var(--spacing-titlebar))] w-[min(--spacing(103),100%)]
+              group/toasts right-0 bottom-(--toast-lift,0px) gap-1
+              max-h-[calc(100vh-var(--spacing-titlebar)-var(--toast-lift,0px))]
+              w-[min(--spacing(103),100%)]
               pointer-events-none fixed flex flex-col outline-none
             `,
             {

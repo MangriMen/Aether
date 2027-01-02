@@ -49,6 +49,9 @@ const TILE_CLASS = `
   active:animate-bump-out
 `;
 
+/** Of a card marked for an action on several; its checkbox says it too, not the colour alone. */
+export const INSTANCE_CARD_SELECTED_CLASS = 'border-indicator bg-indicator/10';
+
 const CARD_CLASSES: Record<InstanceCardView, string> = {
   grid: GRID_CLASS,
   rows: ROW_CLASS,
