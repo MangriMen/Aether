@@ -38,7 +38,7 @@ export const CreateInstanceForm: Component<CreateInstanceFormProps> = (
     <Form
       of={draft.form}
       class={cn(
-        'gap-4 gap-y-2 [@media(min-height:600px)]:gap-y-4 grid grid-cols-[11rem_minmax(0,1fr)] grid-rows-[1fr_auto]',
+        'gap-x-4 gap-y-2 [@media(min-height:600px)]:gap-y-4 grid grid-cols-[11rem_minmax(0,1fr)] grid-rows-[1fr_auto]',
         props.class,
       )}
       onSubmit={draft.submitTo((instance) => props.onSubmit(instance))}

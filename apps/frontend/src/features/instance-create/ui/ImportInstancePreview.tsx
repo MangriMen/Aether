@@ -1,9 +1,8 @@
 import type { Component } from 'solid-js';
 
-import { getWorldColor, WorldCube } from '@/features/world';
+import { getWorldColor, PLAIN_WORLD_SEED, WorldCube } from '@/features/world';
 import { useTranslation } from '@/shared/i18n';
 
-import { PLAIN_CUBE_SEED } from '../model/plainCube';
 import { CreatePanel } from './CreatePanel';
 
 export type ImportInstancePreviewProps = {
@@ -20,13 +19,13 @@ export const ImportInstancePreview: Component<ImportInstancePreviewProps> = (
   return (
     <CreatePanel
       class={props.class}
-      color={getWorldColor(PLAIN_CUBE_SEED)}
+      color={getWorldColor(PLAIN_WORLD_SEED)}
       title={t('createInstance.fromFile') ?? ''}
       subtitle={t('createInstance.fromFileHint') ?? ''}
     >
       <WorldCube
         class={props.pictureClass}
-        seed={PLAIN_CUBE_SEED}
+        seed={PLAIN_WORLD_SEED}
         state='absent'
         secondsPlayed={0}
         progress={null}

@@ -6,13 +6,12 @@ import IconMdiRefresh from '~icons/mdi/refresh';
 import { Show } from 'solid-js';
 
 import { InstanceIconDropdownButton } from '@/features/instance';
-import { getWorldColor, WorldCube } from '@/features/world';
+import { getWorldColor, PLAIN_WORLD_SEED, WorldCube } from '@/features/world';
 import { useTranslation } from '@/shared/i18n';
 import { Button, CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
 import type { InstanceDraft } from '../lib/createInstanceDraft';
 
-import { PLAIN_CUBE_SEED } from '../model/plainCube';
 import { CreatePanel } from './CreatePanel';
 
 export type CreateInstancePreviewProps = {
@@ -34,7 +33,7 @@ export const CreateInstancePreview: Component<CreateInstancePreviewProps> = (
   // The colors of an own picture are not read: the panel is grey under it.
   const color = () =>
     getWorldColor(
-      props.draft.icon.url() ? PLAIN_CUBE_SEED : props.draft.cubeSeed(),
+      props.draft.icon.url() ? PLAIN_WORLD_SEED : props.draft.cubeSeed(),
     );
 
   return (
@@ -44,10 +43,10 @@ export const CreateInstancePreview: Component<CreateInstancePreviewProps> = (
       title={props.draft.name.shownName()}
       subtitle={props.draft.name.subtitle()}
       actions={
-        <>
-          <Show
-            when={props.draft.icon.url()}
-            fallback={
+        <Show
+          when={props.draft.icon.url()}
+          fallback={
+            <>
               <Button
                 variant='ghost'
                 size='sm'
@@ -58,35 +57,33 @@ export const CreateInstancePreview: Component<CreateInstancePreviewProps> = (
               >
                 {t('createInstance.ownPicture')}
               </Button>
-            }
+              <CombinedTooltip
+                label={t('createInstance.otherCube')}
+                aria-label={t('createInstance.otherCube')}
+                as={IconButton}
+                variant='ghost'
+                icon={IconMdiRefresh}
+                disabled={isSending()}
+                onClick={() => props.draft.rollCube()}
+              />
+            </>
+          }
+        >
+          <Button
+            variant='ghost'
+            size='sm'
+            class='px-2'
+            leadingIcon={IconMdiClose}
+            disabled={isSending()}
+            onClick={() => props.draft.icon.remove()}
           >
-            <Button
-              variant='ghost'
-              size='sm'
-              class='px-2'
-              leadingIcon={IconMdiClose}
-              disabled={isSending()}
-              onClick={() => props.draft.icon.remove()}
-            >
-              {t('createInstance.removePicture')}
-            </Button>
-          </Show>
-          <Show when={!props.draft.icon.url()}>
-            <CombinedTooltip
-              label={t('createInstance.otherCube')}
-              aria-label={t('createInstance.otherCube')}
-              as={IconButton}
-              variant='ghost'
-              icon={IconMdiRefresh}
-              disabled={isSending()}
-              onClick={() => props.draft.rollCube()}
-            />
-          </Show>
-        </>
+            {t('createInstance.removePicture')}
+          </Button>
+        </Show>
       }
     >
       {/* Flies to the card of the new instance. */}
-      <div data-flight='picture' ref={props.draft.setPicture}>
+      <div ref={props.draft.setPicture}>
         <Show
           when={props.draft.icon.url()}
           fallback={

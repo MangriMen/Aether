@@ -65,6 +65,9 @@ const PALETTES: readonly Palette[] = [
 export const getPalette = (seed: number): Palette =>
   PALETTES[(seed >>> 0) % PALETTES.length] as Palette;
 
+/** A number whose colors are grey: where there is no world of its own to show. */
+export const PLAIN_WORLD_SEED = 8;
+
 /** The color a world goes by, for CSS. */
 export const getWorldColor = (seed: number): string =>
   `rgb(${getPalette(seed)[0].join(' ')})`;

@@ -1,4 +1,4 @@
-export { getWorldColor } from './model/color';
+export { getWorldColor, PLAIN_WORLD_SEED } from './model/color';
 export { isGpuMissing } from './model/gpuMissing';
 export { isIslandStopped, retryIsland } from './model/islandPace';
 export { rollSeed } from './model/rollSeed';
