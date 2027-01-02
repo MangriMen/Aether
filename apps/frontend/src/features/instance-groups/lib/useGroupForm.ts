@@ -39,11 +39,12 @@ export const useGroupForm = ({
 
   const form = createForm({
     schema: GroupFormSchema,
-    initialInput: { name: group?.name ?? '' },
+    initialInput: { name: untrack(() => group?.name) ?? '' },
   });
 
+  // The initial checks only: a later change of the store must not overwrite the user's.
   const [checkedIds, setCheckedIds] = createSignal<ReadonlySet<string>>(
-    new Set(group?.instanceIds ?? initialInstanceIds),
+    untrack(() => new Set(group?.instanceIds ?? initialInstanceIds)),
   );
 
   const toggle = (id: string, isChecked: boolean) => {

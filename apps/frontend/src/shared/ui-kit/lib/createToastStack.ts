@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js';
+import { createSignal, untrack } from 'solid-js';
 
 import {
   getFoldedToastIds,
@@ -33,16 +33,20 @@ export const createToastStack = () => {
   const foldedIds = () =>
     expanded() ? [] : getFoldedToastIds(entries(), limit(), hold());
 
-  /** A hold of what is in sight in the usual view, expanded or not. */
-  const takeHold = (isExpanded: boolean): ToastHold => {
-    const ids = entries().map((entry) => entry.id);
-    const folded = isExpanded ? [] : getFoldedToastIds(entries(), limit());
+  /**
+   * A hold of what is in sight in the usual view, expanded or not. A picture of this moment,
+   * untracked also when taken from an effect.
+   */
+  const takeHold = (isExpanded: boolean): ToastHold =>
+    untrack(() => {
+      const ids = entries().map((entry) => entry.id);
+      const folded = isExpanded ? [] : getFoldedToastIds(entries(), limit());
 
-    return {
-      since: Math.max(-1, ...ids),
-      kept: ids.filter((id) => !folded.includes(id)),
-    };
-  };
+      return {
+        since: Math.max(-1, ...ids),
+        kept: ids.filter((id) => !folded.includes(id)),
+      };
+    });
 
   // Asked for by the user, so a held view starts over from the usual one.
   const show = (isExpanded: boolean) => {

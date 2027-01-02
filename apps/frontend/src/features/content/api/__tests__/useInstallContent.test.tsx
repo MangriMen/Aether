@@ -19,7 +19,10 @@ import { WithRunningInstances } from '@/test/WithRunningInstances';
 const installContent = vi.hoisted(() => vi.fn());
 const list = vi.hoisted(() => vi.fn());
 const showToast = vi.hoisted(() => vi.fn());
-const previewContentInstall = vi.hoisted(() => vi.fn());
+// A failed install asks what it needed; a query may not answer `undefined`.
+const previewContentInstall = vi.hoisted(() =>
+  vi.fn(() => Promise.resolve({ dependencies: [] as object[] })),
+);
 // The retry reads the instance anew.
 const get = vi.hoisted(() =>
   vi.fn(() => Promise.resolve({ gameVersion: '1.21.1', loader: 'fabric' })),
