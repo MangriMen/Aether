@@ -32,7 +32,7 @@ export const TogglePluginButton: Component<TogglePluginButtonProps> = (
       // Not `disabled` or `loading`, which drop the focus: the question the enabling may ask
       // has to give it back here. `toggle` does nothing while busy or loading.
       aria-disabled={isBusy() || isLoading() ? 'true' : undefined}
-      class={cn('aria-disabled:cursor-not-allowed aria-disabled:opacity-50', {
+      class={cn('aria-disabled:pointer-events-none aria-disabled:opacity-50', {
         'animate-pulse-border delay-200': isLoading(),
       })}
       onClick={toggle}

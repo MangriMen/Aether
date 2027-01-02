@@ -42,7 +42,13 @@ const PopoverContent = <T extends ValidComponent = 'div'>(
   const handleKeyDown = (e: KeyboardEvent & { currentTarget: HTMLElement }) => {
     const trigger = context.triggerRef();
 
-    if (e.key !== 'Tab' || !trigger || !isTabOut(e, e.currentTarget)) {
+    // A list opened inside takes its own Tab, and the event still gets here.
+    if (
+      e.defaultPrevented ||
+      e.key !== 'Tab' ||
+      !trigger ||
+      !isTabOut(e, e.currentTarget)
+    ) {
       return;
     }
 
