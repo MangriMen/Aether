@@ -3,7 +3,7 @@ import { flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GlobalDialogRenderer, useGlobalDialog } from '@/shared/dialogs';
-import { button } from '@/test/dom';
+import { button, group } from '@/test/dom';
 import { setupQueryTest } from '@/test/queryTest';
 import { settle } from '@/test/settle';
 import { waitUntil } from '@/test/waitUntil';
@@ -152,19 +152,13 @@ const press = (element: Element, init: MouseEventInit | KeyboardEventInit) => {
   flush();
 };
 
-const bar = (container: HTMLElement) =>
-  container.querySelector<HTMLElement>(
-    '[role="group"][aria-label="Selected instances"]',
-  );
+const bar = (container: HTMLElement) => group(container, 'Selected instances');
 
 /** Marks beta, gamma and the damaged one. */
 const select = (container: HTMLElement) => {
   press(card(container, 'beta'), { ctrlKey: true });
   press(card(container, 'gamma'), {});
-  press(
-    container.querySelector('[data-select-place="broken-card:wreck"]')!,
-    {},
-  );
+  press(damagedCard(container), {});
 };
 
 const menuItem = (label: string) =>

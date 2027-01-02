@@ -8,6 +8,7 @@ import type { GridItem } from '../model/instanceOrder';
 import type { SelectableInstance } from '../model/selection';
 
 import { SELECT_PLACE_ATTRIBUTE } from '../model/selectionContext';
+import { isFocusLost } from './isFocusLost';
 import { useInstanceSelection } from './useInstanceSelection';
 import { useSelectionKeys } from './useSelectionKeys';
 import { useSelectionPlaces } from './useSelectionPlaces';
@@ -86,15 +87,7 @@ export const useSelectionPanel = (options: {
   };
 
   /** Ends the selection after an action, which may have left the focus nowhere. */
-  const finish = () => {
-    const active = document.activeElement;
-
-    // A dialog on its way out still holds the focus.
-    leave(
-      active === document.body ||
-        !!active?.closest('[role="dialog"][data-closed]'),
-    );
-  };
+  const finish = () => leave(isFocusLost());
 
   useSelectionKeys(options.page, selection);
 

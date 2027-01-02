@@ -20,6 +20,7 @@ import { createIsDisposed } from '@/shared/utils';
 import type { InstanceGroup } from '../model/instanceGroup';
 
 import { useEditInstanceGroup, useInstanceGroups } from '../api/instanceGroups';
+import { InstanceGroupName } from './InstanceGroupName';
 import { showInstanceGroupDialog } from './showInstanceGroupDialog';
 
 export type AddToGroupButtonProps = {
@@ -102,7 +103,7 @@ export const AddToGroupButton: Component<AddToGroupButtonProps> = (props) => {
         <For each={groups.data()}>
           {(group) => (
             <DropdownMenuItem onSelect={() => setTimeout(() => addTo(group))}>
-              <span class='truncate'>{group.name}</span>
+              <InstanceGroupName name={group.name} />
             </DropdownMenuItem>
           )}
         </For>
