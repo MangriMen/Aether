@@ -89,7 +89,11 @@ export const useInstanceSelection = (
     }
 
     if (modifiers.shiftKey) {
-      const range = getRange(places(), anchor, { place, instance });
+      // A range is not to start at a press of a selection that is over.
+      const range = getRange(places(), isMode() ? anchor : undefined, {
+        place,
+        instance,
+      });
       anchor = place;
       setSelected((was) => addInstances(was, range));
       return true;
@@ -133,11 +137,7 @@ export const useInstanceSelection = (
     selectableCount: () => selectable().length,
     canSelectMore: () => !selectable().every(isSelected),
     selectAll: () => setSelected((was) => addInstances(was, selectable())),
-    clear: () => {
-      // A range is not to start at a press of a selection that is over.
-      anchor = undefined;
-      setSelected(NONE);
-    },
+    clear: () => setSelected(NONE),
     /**
      * Where the focus comes back to: the last pressed place when it is marked, else the first
      * marked one on the screen.

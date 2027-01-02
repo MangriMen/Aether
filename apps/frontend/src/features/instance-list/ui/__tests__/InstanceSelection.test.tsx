@@ -210,6 +210,12 @@ describe('selection of instances on the home page', () => {
     click(card(container, 'delta'), { shiftKey: true });
 
     expect(pressed(container)).toEqual(['card:delta']);
+
+    // Ended by taking the last mark off too.
+    click(card(container, 'delta'));
+    click(card(container, 'beta'), { shiftKey: true });
+
+    expect(pressed(container)).toEqual(['card:beta']);
   });
 
   it('should_add_a_range_when_the_checkbox_of_the_block_is_pressed_with_shift', async () => {
