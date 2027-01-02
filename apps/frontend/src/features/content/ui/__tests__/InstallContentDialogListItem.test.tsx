@@ -72,11 +72,11 @@ describe('InstallContentDialogListItem', () => {
 
     setIsInstalling(true);
     await waitUntil(() => expect(button().textContent).toBe('Installing'));
-    expect(button().disabled).toBe(true);
+    expect(button().getAttribute('aria-disabled')).toBe('true');
 
     setIsInstalled(true);
     setIsInstalling(false);
     await waitUntil(() => expect(button().textContent).toBe('Installed'));
-    expect(button().disabled).toBe(true);
+    expect(button().getAttribute('aria-disabled')).toBe('true');
   });
 });
