@@ -22,6 +22,7 @@ export const InstanceIsland: Component<InstanceIslandProps> = (props) => {
   const others = omit(
     props,
     'id',
+    'cubeSeed',
     'installStage',
     'timePlayed',
     'isBroken',

@@ -64,3 +64,7 @@ const PALETTES: readonly Palette[] = [
 
 export const getPalette = (seed: number): Palette =>
   PALETTES[(seed >>> 0) % PALETTES.length] as Palette;
+
+/** The color a world goes by, for CSS. */
+export const getWorldColor = (seed: number): string =>
+  `rgb(${getPalette(seed)[0].join(' ')})`;

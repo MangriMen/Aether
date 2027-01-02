@@ -53,6 +53,7 @@ export const Header: Component<HeaderProps> = (props) => {
         data-flight='island'
         class='h-full max-w-[30%] max-[900px]:hidden'
         id={props.instance.id}
+        cubeSeed={props.instance.cubeSeed}
         installStage={props.instance.installStage}
         timePlayed={props.instance.timePlayed}
         isPlaying={get(props.instance.id)?.isRunning}

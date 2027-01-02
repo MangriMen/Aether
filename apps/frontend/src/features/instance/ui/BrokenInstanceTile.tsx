@@ -70,6 +70,7 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
       <InstanceIcon
         class={getInstanceCardIconClass(props.view)}
         id={props.instance.id}
+        cubeSeed={props.instance.cubeSeed}
         isBroken
         alt=''
       />

@@ -65,6 +65,7 @@ export const InstanceIconDropdownButton: Component<
           class={props.iconClass}
           src={props.src}
           id={props.cube?.id}
+          cubeSeed={props.cube?.cubeSeed}
           installStage={props.cube?.installStage}
           timePlayed={props.cube?.timePlayed}
           alt={t('instance.icon')}

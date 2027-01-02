@@ -1,3 +1,4 @@
+export { getWorldColor } from './model/color';
 export { isGpuMissing } from './model/gpuMissing';
 export { isIslandStopped, retryIsland } from './model/islandPace';
 export { getSeedFromId } from './model/seed';

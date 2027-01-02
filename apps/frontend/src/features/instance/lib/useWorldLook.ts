@@ -9,6 +9,8 @@ import { getWorldState } from '../model/worldState';
 
 export type WorldLookSource = {
   id: string;
+  /** The stored number of its cube; without one the number comes from the id. */
+  cubeSeed: number | null | undefined;
   installStage?: InstanceInstallStage | undefined;
   timePlayed?: number | undefined;
   isBroken?: boolean | undefined;
@@ -47,7 +49,8 @@ export const useWorldLook = (source: WorldLookSource) => {
   );
 
   return {
-    seed: () => getSeedFromId(source.id),
+    // `??`: zero is a number of its own.
+    seed: () => source.cubeSeed ?? getSeedFromId(source.id),
     state,
     secondsPlayed: () => source.timePlayed ?? 0,
     progress: () => held()?.fraction ?? null,
