@@ -193,7 +193,7 @@ describe('RecentInstances', () => {
     await waitUntil(() => expect(path()).toBe('/instance-settings/middle'));
   });
 
-  it('should_keep_the_card_when_a_launch_blocks_the_focused_button', async () => {
+  it('should_keep_the_card_when_the_focused_button_gets_disabled', async () => {
     const container = await render();
 
     rows(container)[0]!.dispatchEvent(

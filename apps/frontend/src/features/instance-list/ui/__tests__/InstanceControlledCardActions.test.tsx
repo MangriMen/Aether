@@ -248,6 +248,18 @@ describe('the card as a tile', () => {
 });
 
 describe('launching from the card', () => {
+  it('should_keep_the_focus_when_play_becomes_stop_and_play_again', () => {
+    mount();
+    named('button', 'Play: Sky pack')!.focus();
+
+    startLaunch();
+    startGame();
+    expect(document.activeElement).toBe(named('button', 'Stop: Sky pack'));
+
+    tellProcess(false);
+    expect(document.activeElement).toBe(named('button', 'Play: Sky pack'));
+  });
+
   it('should_send_one_launch_for_a_double_press_and_another_once_it_is_over', async () => {
     const answer = deferred<void>();
     commands.launch.mockReturnValueOnce(answer.promise);

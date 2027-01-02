@@ -1,21 +1,21 @@
 import type { ComponentProps } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
-import { createMemo, Show, omit } from 'solid-js';
+import IconMdiPlay from '~icons/mdi/play';
+import IconMdiStop from '~icons/mdi/stop';
+import { createMemo, omit } from 'solid-js';
 
 import type { CombinedTooltipProps, IconButtonProps } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
+import { CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
 import type { Instance } from '../model/instance';
 
 import { useLaunchControl } from '../lib/useLaunchControl';
-import { InstancePlayButton } from './InstancePlayButton';
-import { InstanceStopButton } from './InstanceStopButton';
 
 export type InstanceActionButtonProps = IconButtonProps &
   Pick<ComponentProps<'button'>, 'onKeyDown'> &
-  // Where the tooltip goes: it goes to the button that is shown, Play or Stop.
   Pick<CombinedTooltipProps, 'placement'> & {
     instance: Instance;
     /** For a button that may be gone by the time the focus comes back to it. */
@@ -24,6 +24,10 @@ export type InstanceActionButtonProps = IconButtonProps &
     flies?: boolean;
   };
 
+/**
+ * Play and Stop as icons. One button for both, so that the focus stays on it when the one
+ * becomes the other.
+ */
 export const InstanceActionButton: Component<InstanceActionButtonProps> = (
   props,
 ) => {
@@ -52,43 +56,41 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
       ? playLabel()
       : t('instance.launchNamed', { name: props.instance.name });
 
-  const handleLaunch = (e: MouseEvent) => {
+  const isStop = () => control() === 'stop';
+
+  const handleClick = (e: MouseEvent) => {
     e.stopPropagation();
+
+    if (isStop()) {
+      stopInstance();
+      return;
+    }
 
     // Not the focused element: in WebKit a click does not focus a button.
     const pressed = e.currentTarget as HTMLElement;
     launchInstance(props.returnFocusTo ?? (() => pressed));
   };
 
-  const handleStop = (e: MouseEvent) => {
-    e.stopPropagation();
-    stopInstance();
-  };
-
   const flight = () =>
     props.flies && control() !== 'blocked' ? 'action' : undefined;
 
   return (
-    <Show
-      when={control() !== 'stop'}
-      fallback={
-        <InstanceStopButton
-          aria-label={t('instance.stopNamed', { name: props.instance.name })}
-          data-flight={flight()}
-          onClick={handleStop}
-          {...others}
-        />
+    <CombinedTooltip
+      as={IconButton}
+      label={isStop() ? t('instance.stop') : playLabel()}
+      aria-label={
+        isStop()
+          ? t('instance.stopNamed', { name: props.instance.name })
+          : playName()
       }
-    >
-      <InstancePlayButton
-        label={playLabel()}
-        aria-label={playName()}
-        loading={isBusy()}
-        disabled={control() === 'blocked' && !isBusy()}
-        data-flight={flight()}
-        onClick={handleLaunch}
-        {...others}
-      />
-    </Show>
+      variant={isStop() ? 'destructive' : 'success'}
+      size='lg'
+      icon={isStop() ? IconMdiStop : IconMdiPlay}
+      loading={!isStop() && isBusy()}
+      disabled={control() === 'blocked' && !isBusy()}
+      data-flight={flight()}
+      onClick={handleClick}
+      {...others}
+    />
   );
 };
