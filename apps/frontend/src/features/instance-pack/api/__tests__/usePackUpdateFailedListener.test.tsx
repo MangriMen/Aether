@@ -78,9 +78,13 @@ const mountFailed = async (error: unknown) => {
   ipc.instances.register();
   ipc.failed.register();
 
+  // Not sent again over its own toast: a second one would come up in the middle of the test.
   await waitUntil(() => {
-    ipc.failed.send({ instanceId: 'a', error });
-    flush();
+    if (!toast()) {
+      ipc.failed.send({ instanceId: 'a', error });
+      flush();
+    }
+
     expect(toast()).not.toBeNull();
   });
 };
@@ -132,22 +136,34 @@ describe('usePackUpdateFailedListener', () => {
       },
     });
 
-    // The toasts are global: that of the other test may be up until this one replaces it.
     const showFiles = () =>
       button(toast() ?? document, 'instance.manualDownloads.show');
-    await waitUntil(() => expect(showFiles()).toBeDefined());
-    showFiles()!.click();
+
+    const answer = (label: string) =>
+      button(document.querySelector('[role="dialog"]')!, label)!.click();
+
+    const openFiles = async () => {
+      await waitUntil(() => expect(showFiles()).toBeDefined());
+      showFiles()!.click();
+      await waitUntil(() =>
+        expect(
+          document.querySelector('[role="dialog"]')?.textContent,
+        ).toContain('mods/map.jar'),
+      );
+      await waitUntil(() => expect(toast()).toBeNull());
+    };
+
+    await openFiles();
+    answer('common.close');
+    // The toast is back: nothing else leads to the files.
+    await waitUntil(() => expect(toast()).not.toBeNull());
     await waitUntil(() =>
-      expect(document.querySelector('[role="dialog"]')?.textContent).toContain(
-        'mods/map.jar',
-      ),
+      expect(document.querySelector('[role="dialog"]')).toBeNull(),
     );
-    await waitUntil(() => expect(toast()).toBeNull());
     expect(ipc.update).not.toHaveBeenCalled();
-    button(
-      document.querySelector('[role="dialog"]')!,
-      'instance.packInterruptedContinue',
-    )!.click();
+
+    await openFiles();
+    answer('instance.packInterruptedContinue');
 
     await waitUntil(() =>
       expect(ipc.update).toHaveBeenCalledExactlyOnceWith('a', null, null),

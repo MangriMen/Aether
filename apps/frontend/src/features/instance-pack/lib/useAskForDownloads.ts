@@ -26,5 +26,7 @@ export const useAskForDownloads = () => {
     if (isContinued) {
       onContinue();
     }
+
+    return isContinued;
   };
 };

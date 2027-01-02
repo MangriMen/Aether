@@ -20,36 +20,58 @@ export const usePackUpdateFailedListener = () => {
   const askForDownloads = useAskForDownloads();
   const { mutate: updateInstance } = useUpdateInstance();
 
+  /** The last failure of each instance, until the next launch. */
+  const failures = new Map<Instance['id'], unknown>();
+
   useEventListener(instanceEvents.instanceEventDto, (e) => {
     const { event, instanceId } = e.payload;
 
     if (event === 'launch_started' || event === 'removed') {
+      failures.delete(instanceId);
       closePackUpdateFailed(instanceId);
     }
   });
 
-  const showDownloads = (id: Instance['id'], downloads: ManualDownloads) => {
-    // The window tells all the toast does, and a small one would lie under it.
+  const showFailure = async (id: Instance['id'], err: unknown) => {
+    const downloads = getManualDownloads(err);
+    const instanceName = await nameOf(id);
+
+    if (failures.get(id) !== err) {
+      return;
+    }
+
+    showPackUpdateFailed({
+      instanceId: id,
+      instanceName,
+      err,
+      onShowDownloads:
+        downloads && (() => void showDownloads(id, err, downloads)),
+      t,
+    });
+  };
+
+  const showDownloads = async (
+    id: Instance['id'],
+    err: unknown,
+    downloads: ManualDownloads,
+  ) => {
+    // It would lie over the window in a small one.
     closePackUpdateFailed(id);
 
-    void askForDownloads(id, downloads, () => {
+    const isContinued = await askForDownloads(id, downloads, () => {
       void updateInstance({ id });
     });
+
+    // While the game runs there is no going on yet: the toast is the way back to the files.
+    if (!isContinued) {
+      void showFailure(id, err);
+    }
   };
 
   useEventListener(instanceEvents.packUpdateFailedEventDto, (e) => {
     const { instanceId, error } = e.payload;
-    const downloads = getManualDownloads(error);
 
-    void nameOf(instanceId).then((instanceName) => {
-      showPackUpdateFailed({
-        instanceId,
-        instanceName,
-        err: error,
-        onShowDownloads:
-          downloads && (() => showDownloads(instanceId, downloads)),
-        t,
-      });
-    });
+    failures.set(instanceId, error);
+    void showFailure(instanceId, error);
   });
 };
