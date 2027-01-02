@@ -78,8 +78,11 @@ describe('PluginDetailsActions', () => {
 
     button(first!, 'Remove').click();
 
+    // Held off without `disabled`, so that it keeps the focus.
     await waitUntil(() =>
-      expect(button(second!, 'Disable').disabled).toBe(true),
+      expect(button(second!, 'Disable').getAttribute('aria-disabled')).toBe(
+        'true',
+      ),
     );
     expect(button(second!, 'Remove').disabled).toBe(true);
   });

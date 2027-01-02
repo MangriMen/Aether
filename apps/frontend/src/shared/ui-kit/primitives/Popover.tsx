@@ -16,13 +16,45 @@ const Popover: Component<PopoverPrimitive.PopoverRootProps> = (props) => {
 type PopoverContentProps<T extends ValidComponent = 'div'> =
   PopoverPrimitive.PopoverContentProps<T> & { class?: string | undefined };
 
+const TABBABLE = 'a[href], button, input, select, textarea, [tabindex]';
+
+/** Whether this Tab would take the focus past the first or the last stop of the content. */
+const isTabOut = (e: KeyboardEvent, content: Element) => {
+  const stops = [...content.querySelectorAll<HTMLElement>(TABBABLE)].filter(
+    (element) => element.tabIndex >= 0 && !element.matches(':disabled'),
+  );
+  const focused = document.activeElement;
+
+  return e.shiftKey
+    ? focused === content || focused === stops[0]
+    : focused === (stops.at(-1) ?? content);
+};
+
 const PopoverContent = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, PopoverContentProps<T>>,
 ) => {
   const others = omit(props as PopoverContentProps, 'class');
+
+  const context = PopoverPrimitive.usePopoverContext();
+
+  // The content is at the end of the page, so Tab past its edge would not come back to the
+  // button that opened it.
+  const handleKeyDown = (e: KeyboardEvent & { currentTarget: HTMLElement }) => {
+    const trigger = context.triggerRef();
+
+    if (e.key !== 'Tab' || !trigger || !isTabOut(e, e.currentTarget)) {
+      return;
+    }
+
+    e.preventDefault();
+    trigger.focus();
+    context.close();
+  };
+
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
+        onKeyDown={handleKeyDown}
         class={cn(
           `
             w-72 rounded-md bg-popover p-4 text-popover-foreground shadow-md
