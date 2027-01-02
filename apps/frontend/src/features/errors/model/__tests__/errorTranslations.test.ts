@@ -8,7 +8,11 @@ import { enDictionary, ruDictionary } from '@/shared/i18n';
 
 import type { LauncherError } from '../launcherError';
 
-import { getErrorDetails, getReasonDetails } from '../launcherError';
+import {
+  getErrorDetails,
+  getReasonDetails,
+  isToldByDetails,
+} from '../launcherError';
 import { getTranslatedError, getTranslatedWarning } from '../translateError';
 
 /**
@@ -726,6 +730,35 @@ describe('plugin host refused, reported by the plugin', () => {
 
   it('should_keep_the_text_of_the_plugin_in_the_details', () => {
     expect(getErrorDetails(refused)).toBe('cdn refused');
+  });
+});
+
+describe('files of a pack to download by hand, reported by the plugin', () => {
+  it('should_show_what_the_plugin_says_of_them', () => {
+    const error = {
+      type: 'plugin',
+      payload: {
+        code: 'MANUAL_DOWNLOADS_NEEDED',
+        payload: {
+          pluginId: 'packwiz',
+          instanceId: null,
+          downloads: [
+            {
+              name: 'Map',
+              url: 'https://example.com/map',
+              path: 'mods/map.jar',
+            },
+          ],
+          cause: { type: 'unknown', details: 'get them' },
+        },
+      },
+    } as LauncherError;
+
+    expect(getTranslatedError(error, tEn)).toBe(
+      'Some files of the modpack have to be downloaded by hand',
+    );
+    expect(getErrorDetails(error)).toBe('get them');
+    expect(isToldByDetails(error)).toBe(true);
   });
 });
 

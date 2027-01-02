@@ -361,6 +361,16 @@ export type ManifestErrorDto = { code: "UNSUPPORTED_API" } | { code: "INVALID_SE
 	capabilityId: string,
 } };
 
+/**
+ *  A file of a pack for the user to download from `url` and put at `path`, which is relative to
+ *  the folder of the instance and has the name of the file.
+ */
+export type ManualDownloadDto = {
+	name: string,
+	url: string,
+	path: string,
+};
+
 export type MinecraftErrorDto = { code: "VERSION_NOT_FOUND"; payload: {
 	version: string,
 } } | { code: "VERSION_FOR_LOADER_NOT_FOUND"; payload: {
@@ -534,6 +544,20 @@ export type PluginErrorDto = { code: "NOT_FOUND"; payload: {
 	pluginId: string,
 	host: string,
 	port: number,
+	cause: CauseDto,
+} } | 
+/**
+ *  The plugin stopped at files of a pack only the user can download, at least one. Once they
+ *  are in place, an update of the instance goes on. `cause` holds the plugin's own words.
+ */
+{ code: "MANUAL_DOWNLOADS_NEEDED"; payload: {
+	pluginId: string,
+	/**
+	 *  The instance an import has created for the pack (`InstanceError::ManualDownloadsNeeded`).
+	 *  `null` when the caller knows the instance already, or the import created none.
+	 */
+	instanceId?: string | null,
+	downloads: ManualDownloadDto[],
 	cause: CauseDto,
 } } | 
 /**  The question was answered or ended before this answer came. */

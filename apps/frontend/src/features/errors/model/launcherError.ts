@@ -32,8 +32,9 @@ export const isToldByDetails = (error: unknown): boolean => {
   }
 
   return error.type === 'plugin'
-    ? error.payload.code === 'FUNCTION_CALL_FAILED' &&
-        error.payload.payload.reason.code === 'PLUGIN'
+    ? error.payload.code === 'MANUAL_DOWNLOADS_NEEDED' ||
+        (error.payload.code === 'FUNCTION_CALL_FAILED' &&
+          error.payload.payload.reason.code === 'PLUGIN')
     : error.type === 'application' && error.payload.code === 'INTERNAL';
 };
 

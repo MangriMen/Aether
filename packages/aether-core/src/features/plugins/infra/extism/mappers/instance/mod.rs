@@ -7,6 +7,7 @@ mod install_plan;
 mod install_stage;
 mod instance_;
 mod loader_version_preference;
+mod manual_downloads;
 mod mod_loader;
 mod new_instance;
 mod optional_pack_files;
@@ -16,6 +17,7 @@ mod resolve;
 mod unknown_value;
 
 pub(crate) use install_plan::InvalidPlanFile;
+pub(crate) use manual_downloads::manual_downloads;
 pub(crate) use new_instance::InvalidInstanceDescription;
 pub(crate) use pack_report::read_pack_report;
 pub(crate) use resolve::InvalidResolvedFile;

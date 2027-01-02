@@ -1,4 +1,5 @@
 use super::CommandApprovalRefusal;
+use crate::features::instance::ManualDownload;
 
 /// Why a call into a plugin failed. Each sandbox limit has its own variant so the user is told
 /// which limit the plugin hit, not that "the call failed".
@@ -51,6 +52,14 @@ pub enum PluginCallError {
         details: String,
     },
 
+    /// The plugin reported that its pack has files only the user can download, at least one.
+    /// `details` is the plugin's own text.
+    #[error("{details}")]
+    ManualDownloadsNeeded {
+        downloads: Vec<ManualDownload>,
+        details: String,
+    },
+
     /// Any failure the plugin reported, in an update that had begun to change the instance's
     /// files and left what is not to be played.
     #[error(transparent)]
@@ -64,4 +73,14 @@ pub enum PluginCallError {
     /// host functions. Waiting for its turn would wait for itself, so it is refused.
     #[error("the plugin was called again from inside its own call")]
     Reentrant,
+}
+
+impl PluginCallError {
+    /// The failure itself, without the mark that files were changed before it.
+    pub(crate) fn without_files_changed(&self) -> &Self {
+        match self {
+            Self::FilesChanged(error) => error.without_files_changed(),
+            error => error,
+        }
+    }
 }

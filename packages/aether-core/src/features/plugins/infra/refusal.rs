@@ -16,11 +16,7 @@ pub(super) fn refusal(err: &PluginError) -> Option<InstanceError> {
     else {
         return None;
     };
-    let error = match error {
-        PluginCallError::FilesChanged(error) => error,
-        error => error,
-    };
-    match error {
+    match error.without_files_changed() {
         PluginCallError::HostNotAllowed { host, details } => {
             Some(InstanceError::PluginHostNotAllowed {
                 plugin_id: plugin_id.to_string(),

@@ -24,7 +24,7 @@ pub use domain::{
     InstanceGame, InstanceGroup, InstanceGroupEdit, InstanceGroupId, InstanceGroupName,
     InstanceGroupNameRejection, InstanceId, InstanceInstallStage, InstanceName,
     InstanceRelativePath, InstanceSnapshot, InstanceValidationErrorReason, InvalidContentId,
-    InvalidId, InvalidInstanceGroupName, InvalidPagination, InvalidRelativePath,
+    InvalidId, InvalidInstanceGroupName, InvalidPagination, InvalidRelativePath, ManualDownload,
     ModpackInstallParams, NewInstance, NewInstanceContent, OptionalFile, OptionalFilesChoice,
     OptionalPackFile, OptionalPackFiles, OverrideLocation, OverrideSource, Pack, PackEntry,
     PackFile, PackFileDownload, PackFileOption, PackInfo, PackMetadata, PackReport, PackSource,

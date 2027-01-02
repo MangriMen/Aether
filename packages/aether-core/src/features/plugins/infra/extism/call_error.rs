@@ -1,8 +1,8 @@
-use aether_core_plugin_api::v0::{HostError, HttpErrorDto, PluginFailureDto};
+use aether_core_plugin_api::v0::{HostError, HttpErrorDto, ManualDownloadDto, PluginFailureDto};
 
 use crate::features::plugins::{CommandApprovalRefusal, PluginCallError};
 
-use super::host_functions::sanitize_log_message;
+use super::{host_functions::sanitize_log_message, mappers::manual_downloads};
 
 // Extism hands back an untyped `anyhow::Error` and builds these messages itself
 // (`extism-1.41.0/src/plugin.rs`, `raw_call`; `current_plugin.rs`, `memory_growing`). Text is
@@ -73,14 +73,26 @@ fn reported_failure(failure: PluginFailureDto) -> PluginCallError {
                 details: failure.message,
             };
         }
-        _ => return PluginCallError::Plugin(sanitize_log_message(&failure.message)),
+        _ => return told_failure(&failure.message, &failure.manual_downloads),
     };
     match reported {
         Ok(reason) => PluginCallError::CommandNotApproved {
             reason,
             details: failure.message,
         },
-        Err(_) => PluginCallError::Plugin(sanitize_log_message(&failure.message)),
+        Err(_) => told_failure(&failure.message, &failure.manual_downloads),
+    }
+}
+
+/// A failure that is no refusal: the plugin's message, with the files the user is to download when
+/// the plugin names any.
+fn told_failure(message: &str, downloads: &[ManualDownloadDto]) -> PluginCallError {
+    let details = sanitize_log_message(message);
+    let downloads = manual_downloads(downloads);
+    if downloads.is_empty() {
+        PluginCallError::Plugin(details)
+    } else {
+        PluginCallError::ManualDownloadsNeeded { downloads, details }
     }
 }
 
@@ -173,6 +185,18 @@ Caused by: x"#,
         (
             "unknown_reason",
             r#"aether-plugin-failure:{"message":"m","host":{"type":"commandNotApproved","data":{"reason":"because","message":"m"}}}"#,
+        ),
+        (
+            "manual_downloads",
+            r#"aether-plugin-failure:{"message":"get them","manualDownloads":[{"name":"Map","url":"https://example.com/map","path":"mods/map.jar"}]}"#,
+        ),
+        (
+            "manual_downloads_after_changes",
+            r#"aether-plugin-failure:{"message":"get them","filesChanged":true,"manualDownloads":[{"name":"Map","url":"https://example.com/map","path":"mods/map.jar"}]}"#,
+        ),
+        (
+            "host_refused_beside_manual_downloads",
+            r#"aether-plugin-failure:{"message":"m","host":{"type":"http","data":{"message":"m","error":{"type":"hostNotAllowed","data":{"host":"cdn.example"}}}},"manualDownloads":[{"name":"Map","url":"https://example.com/map","path":"mods/map.jar"}]}"#,
         ),
         (
             "host_refused",
@@ -397,6 +421,41 @@ Caused by: x"#,
                 port: 8080,
                 details: "nas refused".to_owned(),
             }
+        );
+    }
+
+    #[test]
+    fn should_name_the_files_to_download_when_the_plugin_reports_them() {
+        let PluginCallError::ManualDownloadsNeeded { downloads, details } =
+            call_error(&mut unlimited(), "manual_downloads")
+        else {
+            panic!("the files should be told");
+        };
+
+        assert_eq!(details, "get them");
+        assert_eq!(downloads.len(), 1);
+        assert_eq!(downloads[0].name, "Map");
+    }
+
+    #[test]
+    fn should_keep_the_files_to_download_when_files_were_changed_before() {
+        let error = call_error(&mut unlimited(), "manual_downloads_after_changes");
+
+        assert!(
+            matches!(&error, PluginCallError::FilesChanged(error)
+                if matches!(**error, PluginCallError::ManualDownloadsNeeded { .. })),
+            "{error:?}"
+        );
+    }
+
+    /// The user can lift the refusal, and the plugin may then need no download at all.
+    #[test]
+    fn should_report_the_refusal_when_the_plugin_names_files_to_download_beside_it() {
+        let error = call_error(&mut unlimited(), "host_refused_beside_manual_downloads");
+
+        assert!(
+            matches!(&error, PluginCallError::HostNotAllowed { host, .. } if host == "cdn.example"),
+            "{error:?}"
         );
     }
 

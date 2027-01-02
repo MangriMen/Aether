@@ -348,6 +348,7 @@
       "COMMAND_NOT_APPROVED": "The command of plugin {{pluginId}} did not run: {{reason}}",
       "HOST_NOT_ALLOWED": "Plugin {{pluginId}} may not connect to {{host}}: the host is not in its network access list",
       "ADDRESS_BLOCKED": "Plugin {{pluginId}} may not connect to {{host}}:{{port}}: it is an address in your own network or on this computer",
+      "MANUAL_DOWNLOADS_NEEDED": "Some files of the modpack have to be downloaded by hand",
       "COMMAND_APPROVAL_NOT_FOUND": "This question is already closed",
       "COMMAND_APPROVAL_ONCE_ONLY": "This command can be allowed once only",
       "HASH_COMPUTATION_FAILED": "Failed to compute plugin hash",

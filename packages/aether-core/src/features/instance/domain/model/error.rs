@@ -4,8 +4,9 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use super::{
-    BrokenInstanceReason, ContentPath, InstanceGroupNameRejection, InvalidContentId,
-    InvalidInstanceGroupName, InvalidPagination, PaginationField, PaginationRejection,
+    BrokenInstanceReason, ContentPath, InstanceGroupNameRejection, InstanceId, InvalidContentId,
+    InvalidInstanceGroupName, InvalidPagination, ManualDownload, PaginationField,
+    PaginationRejection,
 };
 use crate::features::{
     auth::AuthApplicationError,
@@ -334,6 +335,17 @@ pub enum InstanceError {
         capability_id: String,
         /// Why the plugin's importer failed, as the core saw it.
         reason: String,
+    },
+
+    /// An import stopped at files only the user can download. `instance_id` is the instance it has
+    /// created for the pack: an update of it goes on once the files are in place. `details` is the
+    /// plugin's own text.
+    #[error("The pack imported by plugin \"{plugin_id}\" has files to download by hand: {details}")]
+    ManualDownloadsNeeded {
+        plugin_id: String,
+        instance_id: Option<InstanceId>,
+        downloads: Vec<ManualDownload>,
+        details: String,
     },
 
     /// The plugin behind a capability was unloaded, or is restarting, when it was called.

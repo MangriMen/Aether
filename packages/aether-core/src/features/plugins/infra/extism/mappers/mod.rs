@@ -12,6 +12,7 @@ mod result;
 
 pub(crate) use command::*;
 pub(crate) use instance::{
-    InvalidInstanceDescription, InvalidPlanFile, InvalidResolvedFile, read_pack_report,
+    InvalidInstanceDescription, InvalidPlanFile, InvalidResolvedFile, manual_downloads,
+    read_pack_report,
 };
 pub(crate) use result::*;

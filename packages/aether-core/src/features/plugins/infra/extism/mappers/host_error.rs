@@ -143,6 +143,7 @@ fn instance(value: &InstanceError) -> HostError {
         InstanceError::ImportFailed { .. }
         | InstanceError::UpdateFailed { .. }
         | InstanceError::OptionalFilesNotListed { .. }
+        | InstanceError::ManualDownloadsNeeded { .. }
         | InstanceError::PluginHostNotAllowed { .. }
         | InstanceError::PluginAddressBlocked { .. } => Kind::PluginCallFailed,
 
@@ -376,6 +377,7 @@ fn plugin_call(value: &PluginError, error: &PluginCallError) -> HostError {
         PluginCallError::FilesChanged(error) => plugin_call(value, error),
         PluginCallError::HostNotAllowed { .. }
         | PluginCallError::AddressBlocked { .. }
+        | PluginCallError::ManualDownloadsNeeded { .. }
         | PluginCallError::MissingFunction
         | PluginCallError::Timeout
         | PluginCallError::OutOfFuel
@@ -930,6 +932,23 @@ mod tests {
                 message: message(error)
             }
         );
+    }
+
+    #[test]
+    fn should_keep_the_words_of_the_other_plugin_when_it_has_files_to_download_by_hand() {
+        let call = PluginError::FunctionCallFailed {
+            function_name: "update".to_owned(),
+            plugin_id: PluginId::from_static("b"),
+            error: PluginCallError::ManualDownloadsNeeded {
+                downloads: Vec::new(),
+                details: "get the map from its page".to_owned(),
+            },
+        };
+
+        let HostError::PluginCallFailed { message } = host(call) else {
+            panic!("the call of the other plugin failed");
+        };
+        assert!(message.contains("get the map from its page"), "{message}");
     }
 
     /// A host refused to the plugin that was called is not the caller's own refusal: told as
