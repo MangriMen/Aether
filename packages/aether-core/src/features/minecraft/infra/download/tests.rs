@@ -3,7 +3,7 @@
 
 use std::{
     collections::{HashMap, HashSet},
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -741,6 +741,62 @@ async fn should_refuse_a_legacy_asset_whose_name_leaves_its_directory() {
         ),
         "{result:?}"
     );
+}
+
+/// Downloads a version whose index is `assets`, then places its resources in a game directory
+/// that `prepare` has filled. The directory lives as long as the fixture.
+async fn placed_resources(assets: &str, prepare: impl FnOnce(&Path)) -> (Fixture, PathBuf) {
+    let fixture = fixture();
+    let version = version_from(&fixture.client, "1.5.2", ASSET_HASH, |json| {
+        json["assets"] = assets.into();
+    });
+    let (result, _) = download(&fixture.service, &version, None).await.unwrap();
+    result.unwrap();
+    let game_dir = fixture.location_info.instances_dir().join("old");
+    prepare(&game_dir);
+
+    fixture
+        .service
+        .place_game_resources(&version, &game_dir)
+        .await
+        .unwrap();
+
+    (fixture, game_dir.join("resources"))
+}
+
+#[tokio::test]
+async fn should_copy_the_assets_into_the_game_directory_when_the_version_is_before_1_6() {
+    let (fixture, resources) = placed_resources("pre-1.6", |_| {}).await;
+
+    assert_eq!(
+        std::fs::read_to_string(resources.join("sounds").join("1.5.2.ogg")).unwrap(),
+        "sound"
+    );
+    assert_eq!(fixture.client.fetches_of(&asset_url(ASSET_HASH)), 1);
+}
+
+#[tokio::test]
+async fn should_keep_a_sound_of_the_player_when_the_assets_are_copied() {
+    let (_fixture, resources) = placed_resources("pre-1.6", |game_dir| {
+        let sounds = game_dir.join("resources").join("sounds");
+        std::fs::create_dir_all(&sounds).unwrap();
+        std::fs::write(sounds.join("1.5.2.ogg"), "mine").unwrap();
+    })
+    .await;
+
+    assert_eq!(
+        std::fs::read_to_string(resources.join("sounds").join("1.5.2.ogg")).unwrap(),
+        "mine"
+    );
+}
+
+#[tokio::test]
+async fn should_copy_nothing_into_the_game_directory_when_the_version_reads_shared_assets() {
+    for assets in ["legacy", "1.7.10"] {
+        let (_fixture, resources) = placed_resources(assets, |_| {}).await;
+
+        assert!(!resources.exists(), "assets {assets}");
+    }
 }
 
 #[tokio::test]

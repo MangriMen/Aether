@@ -183,6 +183,7 @@ impl GetMinecraftLaunchCommandUseCase {
             utf8_output_arguments(java.major_version()).map(String::from),
         );
 
+        let game_assets_dir = self.prepare_game_assets(&version_info, &launch_dir).await;
         let minecraft_arguments = get_minecraft_arguments(
             args.get(&vanilla::ArgumentType::Game)
                 .map(std::vec::Vec::as_slice),
@@ -192,6 +193,7 @@ impl GetMinecraftLaunchCommandUseCase {
             &version_info.asset_index.id,
             &launch_dir,
             &self.location_info.assets_dir(),
+            &game_assets_dir,
             &version.type_,
             &launch_settings.window,
             java.architecture(),
@@ -216,6 +218,31 @@ impl GetMinecraftLaunchCommandUseCase {
             wrapped,
             secrets: vec![credentials.access_token().to_owned()],
         })
+    }
+
+    /// Put the assets where a version before 1.6 looks for them, and tell the directory an old
+    /// version is given for its assets (`${game_assets}`).
+    async fn prepare_game_assets(
+        &self,
+        version_info: &vanilla::VersionInfo,
+        launch_dir: &Path,
+    ) -> PathBuf {
+        // Without them the game runs, only silent: not worth refusing the launch.
+        if let Err(err) = self
+            .minecraft_downloader
+            .place_game_resources(version_info, launch_dir)
+            .await
+        {
+            tracing::warn!("Could not put the sounds into the game's directory: {err}");
+        }
+
+        match version_info.assets_layout() {
+            vanilla::AssetsLayout::SharedNames => self.location_info.legacy_assets_dir(),
+            // A version with its own resources ignores the argument.
+            vanilla::AssetsLayout::Objects | vanilla::AssetsLayout::GameResources => {
+                self.location_info.assets_dir()
+            }
+        }
     }
 
     /// The Java the game runs on: the one at the given path, else one compatible with the

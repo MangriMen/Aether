@@ -1,4 +1,7 @@
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use bytes::Bytes;
 use futures::TryStreamExt;
@@ -14,7 +17,10 @@ use crate::{
     shared::{
         cache::{domain::Cache, infra::InfinityCachedResource},
         hash::{FileHash, HashAlgorithm},
-        io::{domain::IoError, infra::write_replacing_async},
+        io::{
+            domain::IoError,
+            infra::{REPLACING_TEMP_PREFIX, write_replacing_async},
+        },
         keyed_locks::KeyedLocks,
         request_client::{Request, RequestClient, RequestClientExt},
         safe_path::{Separators, parse_relative},
@@ -31,6 +37,24 @@ fn unsafe_asset(value: &str) -> MinecraftDomainError {
         entity_type: GamePathKind::Asset,
         value: value.to_owned(),
     }
+}
+
+/// Copy `from` to `to`, where there is no file yet, whole or not at all: half a copy would be
+/// taken for a file of the player's the next time.
+fn copy_new(from: &Path, to: &Path) -> Result<(), IoError> {
+    let parent = to.parent().unwrap_or(Path::new("."));
+    std::fs::create_dir_all(parent).map_err(|err| IoError::with_path(err, parent))?;
+
+    let mut source = std::fs::File::open(from).map_err(|err| IoError::with_path(err, from))?;
+    let mut copy = tempfile::Builder::new()
+        .prefix(REPLACING_TEMP_PREFIX)
+        .suffix(".tmp")
+        .tempfile_in(parent)
+        .map_err(|err| IoError::with_path(err, parent))?;
+    std::io::copy(&mut source, &mut copy).map_err(|err| IoError::with_path(err, copy.path()))?;
+    copy.persist_noclobber(to)
+        .map_err(|err| IoError::with_path(err.error, to))?;
+    Ok(())
 }
 
 /// Assets are shared by every game version that lists them; one of them is written by one
@@ -83,15 +107,16 @@ impl<RC: RequestClient, C: Cache> AssetsService<RC, C> {
         self.location_info.object_dir(hash)
     }
 
-    /// Where the legacy copy of the asset `name` goes; refused when the name would lead out of
-    /// the legacy directory.
-    fn get_legacy_asset_path(&self, name: &str) -> Result<PathBuf, MinecraftDomainError> {
+    /// Where the copy of the asset `name` goes in `dir`; refused when the name would lead out of
+    /// it.
+    fn path_under_name(dir: &Path, name: &str) -> Result<PathBuf, MinecraftDomainError> {
         let relative =
             parse_relative(name, Separators::SlashOrBackslash).map_err(|_| unsafe_asset(name))?;
-        Ok(self
-            .location_info
-            .legacy_assets_dir()
-            .join(relative.replace('/', std::path::MAIN_SEPARATOR_STR)))
+        Ok(dir.join(relative.replace('/', std::path::MAIN_SEPARATOR_STR)))
+    }
+
+    fn get_legacy_asset_path(&self, name: &str) -> Result<PathBuf, MinecraftDomainError> {
+        Self::path_under_name(&self.location_info.legacy_assets_dir(), name)
     }
 
     fn build_asset_url(hash: &FileHash) -> String {
@@ -180,6 +205,37 @@ impl<RC: RequestClient, C: Cache> AssetsService<RC, C> {
             .zip(missing)
             .filter_map(|(asset, missing)| missing.then_some(asset))
             .collect())
+    }
+
+    /// Copy the downloaded assets of `index` into `dir` under their names, leaving alone the
+    /// files that are there. An asset that is not downloaded is skipped.
+    pub(crate) async fn copy_missing_under_names(
+        &self,
+        index: &vanilla::AssetsIndex,
+        dir: PathBuf,
+    ) -> Result<(), MinecraftDomainError> {
+        let copies = index
+            .objects
+            .iter()
+            .map(|(name, asset)| {
+                Ok((
+                    self.get_asset_path(&Self::asset_hash(&asset.hash)?),
+                    Self::path_under_name(&dir, name)?,
+                ))
+            })
+            .collect::<Result<Vec<_>, MinecraftDomainError>>()?;
+
+        tokio::task::spawn_blocking(move || {
+            for (object, target) in copies {
+                if !target.exists() && object.exists() {
+                    copy_new(&object, &target)?;
+                }
+            }
+            Ok::<(), IoError>(())
+        })
+        .await
+        .map_err(|err| IoError::from(std::io::Error::other(err)))??;
+        Ok(())
     }
 
     /// Download `assets` under one bar in `progress`, counted in files and bytes: there are
