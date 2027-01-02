@@ -488,7 +488,28 @@ pub struct VersionInfo {
     pub processors: Option<Vec<Processor>>,
 }
 
+/// Where a version looks for its assets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AssetsLayout {
+    /// Among the shared objects, by digest, through the index.
+    Objects,
+    /// In a shared directory, under their names (1.6 to 1.7.2).
+    SharedNames,
+    /// In `resources` of the game's own directory, under their names (before 1.6).
+    GameResources,
+}
+
 impl VersionInfo {
+    /// Told by the id: the flags for it in the index are not in the indexes already cached, and
+    /// no other index has them.
+    pub fn assets_layout(&self) -> AssetsLayout {
+        match self.assets.as_str() {
+            "legacy" => AssetsLayout::SharedNames,
+            "pre-1.6" => AssetsLayout::GameResources,
+            _ => AssetsLayout::Objects,
+        }
+    }
+
     /// The log config of the client: the JVM argument template (with `${path}`) and the file to
     /// download. Versions 1.7 to 1.18.0 rely on it to switch off the log4j lookups (`Log4Shell`).
     pub fn client_log_config(&self) -> Option<(&str, &LogConfigDownload)> {

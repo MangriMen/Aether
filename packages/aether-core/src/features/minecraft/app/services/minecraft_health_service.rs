@@ -144,6 +144,13 @@ impl MinecraftHealthService for MinecraftFileHealthService {
             return Ok(false);
         }
 
+        // The game is given this directory, and the launch fails without it.
+        if version_info.assets_layout() == vanilla::AssetsLayout::SharedNames
+            && !self.location_info.legacy_assets_dir().exists()
+        {
+            return Ok(false);
+        }
+
         // --- Step 8: Check the log config the version names ---
         // Installs from before it was downloaded are brought up to date this way.
         if let Some((_, file)) = version_info.client_log_config()

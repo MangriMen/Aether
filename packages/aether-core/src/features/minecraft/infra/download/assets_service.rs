@@ -1,4 +1,7 @@
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use bytes::Bytes;
 use futures::TryStreamExt;
@@ -14,7 +17,10 @@ use crate::{
     shared::{
         cache::{domain::Cache, infra::InfinityCachedResource},
         hash::{FileHash, HashAlgorithm},
-        io::{domain::IoError, infra::write_replacing_async},
+        io::{
+            domain::IoError,
+            infra::{copy_new, write_replacing_async},
+        },
         keyed_locks::KeyedLocks,
         request_client::{Request, RequestClient, RequestClientExt},
         safe_path::{Separators, parse_relative},
@@ -83,15 +89,16 @@ impl<RC: RequestClient, C: Cache> AssetsService<RC, C> {
         self.location_info.object_dir(hash)
     }
 
-    /// Where the legacy copy of the asset `name` goes; refused when the name would lead out of
-    /// the legacy directory.
-    fn get_legacy_asset_path(&self, name: &str) -> Result<PathBuf, MinecraftDomainError> {
+    /// Where the copy of the asset `name` goes in `dir`; refused when the name would lead out of
+    /// it.
+    fn path_under_name(dir: &Path, name: &str) -> Result<PathBuf, MinecraftDomainError> {
         let relative =
             parse_relative(name, Separators::SlashOrBackslash).map_err(|_| unsafe_asset(name))?;
-        Ok(self
-            .location_info
-            .legacy_assets_dir()
-            .join(relative.replace('/', std::path::MAIN_SEPARATOR_STR)))
+        Ok(dir.join(relative.replace('/', std::path::MAIN_SEPARATOR_STR)))
+    }
+
+    fn get_legacy_asset_path(&self, name: &str) -> Result<PathBuf, MinecraftDomainError> {
+        Self::path_under_name(&self.location_info.legacy_assets_dir(), name)
     }
 
     fn build_asset_url(hash: &FileHash) -> String {
@@ -180,6 +187,39 @@ impl<RC: RequestClient, C: Cache> AssetsService<RC, C> {
             .zip(missing)
             .filter_map(|(asset, missing)| missing.then_some(asset))
             .collect())
+    }
+
+    /// Copy the downloaded assets of `index` into `dir` under their names, leaving alone the
+    /// files that are there. An asset that is not downloaded is skipped; one that fails does not
+    /// hold back the rest, and the first failure is returned.
+    pub(crate) async fn copy_missing_under_names(
+        &self,
+        index: &vanilla::AssetsIndex,
+        dir: PathBuf,
+    ) -> Result<(), MinecraftDomainError> {
+        let copies = index
+            .objects
+            .iter()
+            .map(|(name, asset)| {
+                Ok((
+                    self.get_asset_path(&Self::asset_hash(&asset.hash)?),
+                    Self::path_under_name(&dir, name)?,
+                ))
+            })
+            .collect::<Result<Vec<_>, MinecraftDomainError>>()?;
+
+        tokio::task::spawn_blocking(move || {
+            let mut result = Ok(());
+            for (object, target) in copies {
+                if !target.exists() && object.exists() {
+                    result = result.and(copy_new(&object, &target));
+                }
+            }
+            result
+        })
+        .await
+        .map_err(|err| IoError::from(std::io::Error::other(err)))??;
+        Ok(())
     }
 
     /// Download `assets` under one bar in `progress`, counted in files and bytes: there are

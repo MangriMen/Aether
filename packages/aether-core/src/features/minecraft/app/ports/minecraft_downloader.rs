@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use async_trait::async_trait;
 
 use crate::{
@@ -28,6 +30,15 @@ pub trait MinecraftDownloader: Send + Sync {
         minecraft_updated: bool,
         waiting_bar: Option<&ProgressBarId>,
     ) -> Result<KeyedLockGuard, MinecraftDomainError>;
+
+    /// Copy the downloaded assets of a version that reads them from its own directory
+    /// ([`vanilla::AssetsLayout::GameResources`]) into `game_dir`; nothing for the others. A file
+    /// that is there stays as it is: players replaced sounds this way.
+    async fn place_game_resources(
+        &self,
+        version_info: &vanilla::VersionInfo,
+        game_dir: &Path,
+    ) -> Result<(), MinecraftDomainError>;
 
     async fn get_version_info(
         &self,

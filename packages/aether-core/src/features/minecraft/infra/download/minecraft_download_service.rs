@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{path::Path, sync::Arc};
 
 use async_trait::async_trait;
 use serde::de::DeserializeOwned;
@@ -99,7 +99,7 @@ impl<RC: RequestClient, PS: ProgressService, C: Cache, FS: FileStore>
         force: bool,
         minecraft_updated: bool,
     ) -> Result<(), MinecraftDomainError> {
-        let with_legacy = version_info.assets == "legacy";
+        let with_legacy = version_info.assets_layout() == vanilla::AssetsLayout::SharedNames;
         let assets_index = self
             .assets_service
             .get_assets_index(version_info, force)
@@ -195,6 +195,24 @@ impl<RC: RequestClient, PS: ProgressService, C: Cache, FS: FileStore> MinecraftD
         self.download_missing(version_info, java_arch, force, minecraft_updated)
             .await?;
         Ok(lock)
+    }
+
+    async fn place_game_resources(
+        &self,
+        version_info: &vanilla::VersionInfo,
+        game_dir: &Path,
+    ) -> Result<(), MinecraftDomainError> {
+        if version_info.assets_layout() != vanilla::AssetsLayout::GameResources {
+            return Ok(());
+        }
+
+        let index = self
+            .assets_service
+            .get_assets_index(version_info, false)
+            .await?;
+        self.assets_service
+            .copy_missing_under_names(&index, game_dir.join("resources"))
+            .await
     }
 
     async fn get_version_info(

@@ -482,6 +482,14 @@ mod tests {
             Ok(self.locks.lock(&version_info.id).await)
         }
 
+        async fn place_game_resources(
+            &self,
+            _: &vanilla::VersionInfo,
+            _: &Path,
+        ) -> Result<(), MinecraftDomainError> {
+            unimplemented!("an install does not touch the game's directory")
+        }
+
         async fn get_version_info(
             &self,
             version: &vanilla::Version,

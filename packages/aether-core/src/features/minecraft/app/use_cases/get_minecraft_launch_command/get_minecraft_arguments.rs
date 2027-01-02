@@ -23,6 +23,7 @@ pub(super) fn get_minecraft_arguments(
     asset_index_name: &str,
     game_directory: &Path,
     assets_directory: &Path,
+    game_assets_directory: &Path,
     version_type: &vanilla::VersionType,
     window: &WindowSettings,
     java_arch: &str,
@@ -39,6 +40,7 @@ pub(super) fn get_minecraft_arguments(
             asset_index_name,
             game_directory,
             assets_directory,
+            game_assets_directory,
             version_type,
             resolution,
             user_type,
@@ -114,12 +116,14 @@ fn replace_placeholders_in_argument_string(
     asset_index_name: &str,
     game_directory: &Path,
     assets_directory: &Path,
+    game_assets_directory: &Path,
     version_type: &vanilla::VersionType,
     resolution: WindowSize,
     user_type: &str,
 ) -> Result<String, MinecraftDomainError> {
     let game = canonical_dir(game_directory, GamePathKind::Game)?;
     let assets = canonical_dir(assets_directory, GamePathKind::Assets)?;
+    let game_assets = canonical_dir(game_assets_directory, GamePathKind::Assets)?;
     let uuid = uuid.simple().to_string();
     let width = resolution.width().to_string();
     let height = resolution.height().to_string();
@@ -139,7 +143,7 @@ fn replace_placeholders_in_argument_string(
         ("${assets_index_name}", asset_index_name),
         ("${game_directory}", game.as_str()),
         ("${assets_root}", assets.as_str()),
-        ("${game_assets}", assets.as_str()),
+        ("${game_assets}", game_assets.as_str()),
         ("${version_type}", version_type.as_str()),
         ("${resolution_width}", width.as_str()),
         ("${resolution_height}", height.as_str()),
@@ -170,6 +174,7 @@ mod tests {
         _tmp: tempfile::TempDir,
         game: std::path::PathBuf,
         assets: std::path::PathBuf,
+        named_assets: std::path::PathBuf,
     }
 
     fn env() -> Env {
@@ -177,11 +182,14 @@ mod tests {
         let game = tmp.path().join("game dir");
         let assets = tmp.path().join("assets");
         std::fs::create_dir_all(&game).unwrap();
+        let named_assets = tmp.path().join("resources");
         std::fs::create_dir_all(&assets).unwrap();
+        std::fs::create_dir_all(&named_assets).unwrap();
         Env {
             _tmp: tmp,
             game,
             assets,
+            named_assets,
         }
     }
 
@@ -214,6 +222,7 @@ mod tests {
             "12",
             &e.game,
             &e.assets,
+            &e.named_assets,
             &VersionType::Release,
             &WindowSettings::new(false, WindowSize::new(1280, 720)),
             "x64",
@@ -254,6 +263,7 @@ mod tests {
             _tmp: tempfile::tempdir().unwrap(),
             game: "/definitely/missing/game".into(),
             assets: "/definitely/missing/assets".into(),
+            named_assets: "/definitely/missing/resources".into(),
         };
         assert!(call(&e, None, None).unwrap().is_empty());
     }
@@ -319,7 +329,6 @@ mod tests {
             normal("${accessToken}"),
             normal("${auth_session}"),
             normal("${uuid}"),
-            normal("${game_assets}"),
         ];
         let out = call(&e, Some(&args), None).unwrap();
         assert_eq!(
@@ -328,9 +337,18 @@ mod tests {
                 "tok-123".to_string(),
                 "tok-123".to_string(),
                 UUID_STR.to_string(),
-                canon(&e.assets),
             ]
         );
+    }
+
+    #[test]
+    fn should_give_the_assets_under_their_names_when_the_template_asks_for_game_assets() {
+        let e = env();
+        let args = [normal("${assets_root}"), normal("${game_assets}")];
+
+        let out = call(&e, Some(&args), None).unwrap();
+
+        assert_eq!(out, vec![canon(&e.assets), canon(&e.named_assets)]);
     }
 
     fn many(values: &[&str]) -> ArgumentValue {
@@ -421,6 +439,7 @@ mod tests {
             _tmp: tempfile::tempdir().unwrap(),
             game: "/definitely/missing/game".into(),
             assets: "/definitely/missing/assets".into(),
+            named_assets: "/definitely/missing/resources".into(),
         };
         assert!(call(&e, Some(&[]), None).unwrap().is_empty());
     }
@@ -442,7 +461,7 @@ mod tests {
                 "--gameDir".to_string(),
                 canon(&e.game),
                 "--assetsDir".to_string(),
-                canon(&e.assets),
+                canon(&e.named_assets),
                 "--uuid".to_string(),
                 UUID_STR.to_string(),
                 "--width".to_string(),
@@ -494,6 +513,7 @@ mod tests {
                 "i",
                 &e.game,
                 &e.assets,
+                &e.named_assets,
                 &vt,
                 &WindowSettings::default(),
                 "x64",
@@ -514,6 +534,7 @@ mod tests {
             "i",
             &e.game,
             &e.assets,
+            &e.named_assets,
             &VersionType::Release,
             &WindowSettings::default(),
             "x64",
@@ -537,6 +558,7 @@ mod tests {
             "12",
             &e.game,
             &e.assets,
+            &e.named_assets,
             &VersionType::Release,
             window,
             "x64",

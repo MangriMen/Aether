@@ -13,7 +13,7 @@ pub async fn read_async(path: impl AsRef<Path>) -> Result<Vec<u8>, IoError> {
         .map_err(|err| IoError::with_path(err, path_ref))
 }
 
-/// How the temporary files of [`write_replacing_async`] start, for a cleanup to recognise the
+/// How the temporary files of [`write_replacing_async`] and [`copy_new`] start, for a cleanup to recognise the
 /// leftovers of an interrupted write.
 pub(crate) const REPLACING_TEMP_PREFIX: &str = ".write-";
 
@@ -58,6 +58,29 @@ pub(crate) async fn write_replacing_async(
     })
     .await
     .map_err(|err| IoError::from(std::io::Error::other(err)))?
+}
+
+/// Copies `from` to `to` where there is no file yet, as a whole or not at all. Blocking.
+pub(crate) fn copy_new(from: &Path, to: &Path) -> Result<(), IoError> {
+    let parent = to.parent().unwrap_or(Path::new("."));
+    std::fs::create_dir_all(parent).map_err(|err| IoError::with_path(err, parent))?;
+
+    let mut source = std::fs::File::open(from).map_err(|err| IoError::with_path(err, from))?;
+    let mut temp_file = tempfile::Builder::new()
+        .prefix(REPLACING_TEMP_PREFIX)
+        .suffix(".tmp")
+        .tempfile_in(parent)
+        .map_err(|err| IoError::with_path(err, parent))?;
+
+    std::io::copy(&mut source, &mut temp_file)
+        .and_then(|_| temp_file.as_file().sync_all())
+        .map_err(|err| IoError::with_path(err, temp_file.path()))?;
+
+    temp_file
+        .persist_noclobber(to)
+        .map_err(|err| IoError::with_path(err.error, to))?;
+
+    Ok(())
 }
 
 // JSON
