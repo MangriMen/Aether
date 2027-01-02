@@ -9,6 +9,7 @@ import type { ButtonProps } from '@/shared/ui-kit';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
+import { cn } from '@/shared/utils';
 
 export type ContentInstallButtonProps = {
   isInstalling: boolean;
@@ -19,7 +20,8 @@ export type ContentInstallButtonProps = {
 };
 
 export const ContentInstallButton: Component<
-  PolymorphicProps<'button', ButtonProps<'button'>> & ContentInstallButtonProps
+  Omit<PolymorphicProps<'button', ButtonProps<'button'>>, 'onClick'> &
+    ContentInstallButtonProps & { onClick?: (e: MouseEvent) => void }
 > = (props) => {
   const [{ t }] = useTranslation();
 
@@ -30,6 +32,7 @@ export const ContentInstallButton: Component<
     'isLoading',
     'misfit',
     'class',
+    'onClick',
   );
 
   const installButtonText = createMemo(() => {
@@ -45,11 +48,22 @@ export const ContentInstallButton: Component<
   });
 
   const isLoading = createMemo(() => props.isInstalling || props.isLoading);
-  const isDisabled = createMemo(() => props.isInstalled || props.isLoading);
+  const isBlocked = createMemo(() => props.isInstalled || isLoading());
+
+  const handleClick = (e: MouseEvent) => {
+    if (!isBlocked()) {
+      props.onClick?.(e);
+    }
+  };
 
   return (
     <Button
-      class='px-3'
+      class={cn(
+        'px-3 aria-disabled:pointer-events-none aria-disabled:opacity-50',
+        {
+          'animate-pulse-border delay-200': isLoading(),
+        },
+      )}
       variant={props.misfit ? 'warning' : 'default'}
       aria-label={props.misfit && `${installButtonText()}. ${props.misfit}`}
       leadingIcon={() => (
@@ -62,8 +76,10 @@ export const ContentInstallButton: Component<
           </Match>
         </Switch>
       )}
-      loading={isLoading()}
-      disabled={isDisabled()}
+      // Not `disabled` or `loading`, which drop the focus: the dialog of an install gives it
+      // back here, and it stays while the install runs.
+      aria-disabled={isBlocked() ? 'true' : undefined}
+      onClick={handleClick}
       {...others}
     >
       {installButtonText()}

@@ -61,7 +61,7 @@ describe('ContentItemPageInfo', () => {
     setIsPrefetching(true);
     flush();
 
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
     queryTest.expectNothingLeaked();
   });
 
@@ -77,14 +77,14 @@ describe('ContentItemPageInfo', () => {
 
     const button = await installButton(container);
     expect(button.textContent).toContain('Installing');
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
 
     setIsInstalling(false);
     setIsInstalled(true);
     flush();
 
     expect(button.textContent).toContain('Installed');
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
     queryTest.expectNothingLeaked();
   });
 
