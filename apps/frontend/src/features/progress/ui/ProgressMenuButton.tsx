@@ -70,7 +70,7 @@ export const ProgressMenuButton: Component<ProgressMenuButtonProps> = (
               {
                 'w-14 gap-0 shrink-0': indicator.isCollapsed(),
                 'w-50 gap-2 shrink': !indicator.isCollapsed(),
-                'transition-[width,color,background-color,border-color] duration-move':
+                'transition-[width,color,background-color,border-color,filter] duration-move':
                   indicator.finished(),
                 'border-foreground/40': popover.isOpen(),
                 hidden: indicator.isEmpty(),
