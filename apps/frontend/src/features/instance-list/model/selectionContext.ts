@@ -44,22 +44,3 @@ export const getPressedState = (
 
 /** Marks what stands for a place of the selection: the focus comes back to it. */
 export const SELECT_PLACE_ATTRIBUTE = 'data-select-place';
-
-/** Gives the focus to the card of a place, or to `fallback` when it is out of sight. */
-export const focusPlace = (
-  page: Element | undefined,
-  place: string | undefined,
-  fallback: HTMLElement | undefined,
-) => {
-  const marked = [
-    ...(page?.querySelectorAll<HTMLElement>(`[${SELECT_PLACE_ATTRIBUTE}]`) ??
-      []),
-  ].find(
-    (element) =>
-      element.getAttribute(SELECT_PLACE_ATTRIBUTE) === place &&
-      !element.closest('[hidden]'),
-  );
-
-  // The block is marked around its checkbox, a card on its button.
-  (marked?.querySelector<HTMLElement>('input') ?? marked ?? fallback)?.focus();
-};

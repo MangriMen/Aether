@@ -20,17 +20,12 @@ import { useCollapsedGroups } from '../lib/useCollapsedGroups';
 import { useHeroBlock } from '../lib/useHeroBlock';
 import { useInstanceArrangement } from '../lib/useInstanceArrangement';
 import { useInstanceFiltering } from '../lib/useInstanceFiltering';
-import { useInstanceSelection } from '../lib/useInstanceSelection';
-import { useSelectionKeys } from '../lib/useSelectionKeys';
-import { useSelectionPlaces } from '../lib/useSelectionPlaces';
+import { useSelectionPanel } from '../lib/useSelectionPanel';
 import { useStickyClip } from '../lib/useStickyClip';
 import { useTypeToSearch } from '../lib/useTypeToSearch';
 import { searchQuery, setSearchQuery } from '../model/instanceFilterStore';
 import { isFewCount } from '../model/listMode';
-import {
-  focusPlace,
-  InstanceSelectionContext,
-} from '../model/selectionContext';
+import { InstanceSelectionContext } from '../model/selectionContext';
 import { InstanceArrangementMenu } from './InstanceArrangementMenu';
 import { InstanceFilters } from './InstanceFilters';
 import { InstanceGrid } from './InstanceGrid';
@@ -122,63 +117,28 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
     search?.focus();
   };
 
-  const places = useSelectionPlaces(
-    block.hero,
-    filtering.shownIds,
-    items,
-    block.listedIds,
-    collapse.collapsedKeys,
-  );
-  const selection = useInstanceSelection(
-    () => filtering.mode() === 'many',
-    () => {
+  const { selection, summary, leave, takeEscape, setBar } = useSelectionPanel({
+    page: () => root,
+    search: () => search,
+    isEnabled: () => filtering.mode() === 'many',
+    instances: () => {
       const read = instances.data();
       const damaged = brokenInstances.data();
 
       return read && damaged ? [...read, ...damaged] : undefined;
     },
-    places,
-  );
+    hero: block.hero,
+    foundIds: filtering.shownIds,
+    items,
+    listedIds: block.listedIds,
+    collapsedKeys: collapse.collapsedKeys,
+  });
 
-  let selectionBar: HTMLDivElement | undefined;
-
-  const selectionSummary = () => {
-    const selected = t('home.selection.selected', {
-      selected: selection.visible().length,
-    });
-    const hidden = selection.hiddenCount();
-
-    return hidden > 0
-      ? `${selected} · ${t('home.selection.hidden', { hidden })}`
-      : selected;
-  };
-
-  /** Ends the selection; the focus does not go with the bar. */
-  const leaveSelection = () => {
-    const wasInBar = !!selectionBar?.contains(document.activeElement);
-    const place = selection.lastPlace();
-
-    selection.clear();
-
-    if (wasInBar) {
-      flush();
-      focusPlace(root, place, search);
-    }
-  };
-
-  useSelectionKeys(() => root, selection);
   useTypeToSearch(
     () => root,
     () => (filtering.hasBar() ? search : undefined),
     changeQuery,
-    () => {
-      if (!selection.isMode()) {
-        return false;
-      }
-
-      leaveSelection();
-      return true;
-    },
+    takeEscape,
   );
 
   return (
@@ -278,15 +238,15 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
         />
         {/* Always there, so that a change of its text is read out. */}
         <span role='status' class='sr-only'>
-          {selection.isMode() ? selectionSummary() : undefined}
+          {selection.isMode() ? summary() : undefined}
         </span>
         {/* In the page: Escape and Ctrl+A are listened to only there. */}
         <Show when={selection.isMode()}>
           <SelectionBar
-            ref={(element) => (selectionBar = element)}
+            ref={setBar}
             selection={selection}
-            summary={selectionSummary()}
-            onClose={leaveSelection}
+            summary={summary()}
+            onClose={leave}
           />
         </Show>
       </div>

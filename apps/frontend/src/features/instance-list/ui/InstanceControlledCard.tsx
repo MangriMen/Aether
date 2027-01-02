@@ -1,7 +1,7 @@
 import type { Component } from 'solid-js';
 
 import { useNavigate } from '@solidjs/router';
-import { createEffect, createMemo, Show } from 'solid-js';
+import { createEffect, createMemo } from 'solid-js';
 
 import type { InstanceCardProps } from '@/features/instance';
 
@@ -17,11 +17,8 @@ import { useInstanceGroupsMenu } from '@/features/instance-groups';
 import { ContextMenuTrigger } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import {
-  getPressedState,
-  SELECT_PLACE_ATTRIBUTE,
-  useCardSelection,
-} from '../model/selectionContext';
+import { useCardSelectionProps } from '../lib/useCardSelectionProps';
+import { useCardSelection } from '../model/selectionContext';
 import { InstanceSelectMark } from './InstanceSelectMark';
 import { InstanceSelectMenuItem } from './InstanceSelectMenuItem';
 
@@ -30,7 +27,7 @@ export type InstanceControlledCardProps = Pick<
   'instance' | 'view'
 > & {
   /** Which of the places of the instance this is, for the selection. */
-  place?: string;
+  place: string;
   /** The menu and the question before a removal live inside the card. */
   onMenuOpenChange?: (isOpen: boolean) => void;
   onDialogOpenChange?: (isOpen: boolean) => void;
@@ -65,8 +62,11 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
   });
 
   const selection = useCardSelection();
-  const place = () => props.place ?? props.instance.id;
-  const isSelected = () => selection.isSelected(props.instance);
+  const selectionProps = useCardSelectionProps(
+    () => props.instance,
+    () => props.place,
+    goToInstancePage,
+  );
 
   let overlay: HTMLDivElement | undefined;
   let wrapper: HTMLDivElement | undefined;
@@ -109,7 +109,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
                 <>
                   <InstanceSelectMenuItem
                     instance={props.instance}
-                    place={place()}
+                    place={props.place}
                     afterMenuClosed={afterMenuClosed}
                     disabled={isDisabled()}
                   />
@@ -122,17 +122,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
           as={InstanceCard}
           data-context-menu-safe='true'
           data-arrow-nav-item=''
-          {...{ [SELECT_PLACE_ATTRIBUTE]: place() }}
-          aria-pressed={getPressedState(selection, props.instance)}
-          isSelected={isSelected()}
-          onClick={(event: MouseEvent) => {
-            if (!selection.press(props.instance, place(), event)) {
-              goToInstancePage();
-            }
-          }}
-          onKeyDown={(event: KeyboardEvent) =>
-            selection.keyDown(event, props.instance, place())
-          }
+          {...selectionProps}
           isLoading={runningInstanceData()?.isLoading}
           isRunning={runningInstanceData()?.isRunning}
           instance={props.instance}
@@ -173,13 +163,11 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
         />
       </div>
 
-      <Show when={selection.isEnabled()}>
-        <InstanceSelectMark
-          instance={props.instance}
-          place={place()}
-          view={props.view ?? 'grid'}
-        />
-      </Show>
+      <InstanceSelectMark
+        instance={props.instance}
+        place={props.place}
+        view={props.view ?? 'grid'}
+      />
     </div>
   );
 };

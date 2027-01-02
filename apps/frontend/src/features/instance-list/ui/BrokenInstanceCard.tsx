@@ -1,6 +1,6 @@
 import type { Component } from 'solid-js';
 
-import { createEffect, createSignal, Show } from 'solid-js';
+import { createEffect, createSignal } from 'solid-js';
 
 import {
   BrokenInstanceRemoveDialog,
@@ -12,11 +12,8 @@ import {
 import { ContextMenuTrigger } from '@/shared/ui-kit';
 import { isNil } from '@/shared/utils';
 
-import {
-  getPressedState,
-  SELECT_PLACE_ATTRIBUTE,
-  useCardSelection,
-} from '../model/selectionContext';
+import { useCardSelectionProps } from '../lib/useCardSelectionProps';
+import { useCardSelection } from '../model/selectionContext';
 import { BrokenInstanceContextMenu } from './BrokenInstanceContextMenu';
 import { BrokenInstanceDetailsDialog } from './BrokenInstanceDetailsDialog';
 import { InstanceSelectMark } from './InstanceSelectMark';
@@ -26,7 +23,7 @@ export type BrokenInstanceCardProps = {
   instance: BrokenInstance;
   view?: InstanceCardView;
   /** Which of the places of the instance this is, for the selection. */
-  place?: string;
+  place: string;
   /** Its menu and dialogs live inside the card. */
   onMenuOpenChange?: (isOpen: boolean) => void;
   onDialogOpenChange?: (isOpen: boolean) => void;
@@ -52,8 +49,11 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
   let wrapper: HTMLDivElement | undefined;
 
   const selection = useCardSelection();
-  const place = () => props.place ?? props.instance.id;
-  const isSelected = () => selection.isSelected(props.instance);
+  const selectionProps = useCardSelectionProps(
+    () => props.instance,
+    () => props.place,
+    () => setShowDetails(true),
+  );
 
   // Neither dialog has a trigger, so the focus would fall to the page and the arrow keys would stop.
   const returnFocusToCard = (event: Event) => {
@@ -80,7 +80,7 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
               : (afterMenuClosed) => (
                   <InstanceSelectMenuItem
                     instance={props.instance}
-                    place={place()}
+                    place={props.place}
                     afterMenuClosed={afterMenuClosed}
                   />
                 )
@@ -90,29 +90,17 @@ export const BrokenInstanceCard: Component<BrokenInstanceCardProps> = (
             as={BrokenInstanceTile}
             data-context-menu-safe='true'
             data-arrow-nav-item=''
-            {...{ [SELECT_PLACE_ATTRIBUTE]: place() }}
             aria-haspopup={selection.isMode() ? undefined : 'dialog'}
-            aria-pressed={getPressedState(selection, props.instance)}
-            isSelected={isSelected()}
-            onClick={(event: MouseEvent) => {
-              if (!selection.press(props.instance, place(), event)) {
-                setShowDetails(true);
-              }
-            }}
-            onKeyDown={(event: KeyboardEvent) =>
-              selection.keyDown(event, props.instance, place())
-            }
+            {...selectionProps}
             instance={props.instance}
             view={props.view}
           />
         </BrokenInstanceContextMenu>
-        <Show when={selection.isEnabled()}>
-          <InstanceSelectMark
-            instance={props.instance}
-            place={place()}
-            view={props.view ?? 'grid'}
-          />
-        </Show>
+        <InstanceSelectMark
+          instance={props.instance}
+          place={props.place}
+          view={props.view ?? 'grid'}
+        />
       </div>
 
       <BrokenInstanceDetailsDialog
