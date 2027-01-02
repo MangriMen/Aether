@@ -379,8 +379,10 @@
     --opacity-control-val: 6.05%;
     --opacity-hover-val: 9.03%;
     --opacity-active-val: 3.02%;
-    --opacity-solid-hover-val: 90%;
-    --opacity-solid-active-val: 80%;
+    /* The accent of WinUI is light in the dark theme, where 90% shows well. The green, red and
+       blue fills here are dark, so they let more of the page through. */
+    --opacity-solid-hover-val: 80%;
+    --opacity-solid-active-val: 65%;
     --opacity-solid-text-active-val: 70%;
 
     --release: 25.82% 0.0584 151.91;
