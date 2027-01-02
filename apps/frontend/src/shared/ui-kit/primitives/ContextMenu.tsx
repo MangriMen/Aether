@@ -39,7 +39,7 @@ const ContextMenuContent = <T extends ValidComponent = 'div'>(
             min-w-32 rounded-md bg-popover p-1 text-popover-foreground shadow-md
             animate-in z-50 max-h-(--kb-popper-content-available-height)
             origin-(--kb-menu-content-transform-origin) overflow-x-hidden
-            overflow-y-auto border
+            overflow-y-auto border outline-none
           `,
           props.class,
         )}
@@ -158,7 +158,7 @@ const ContextMenuSubContent = <T extends ValidComponent = 'div'>(
           min-w-32 rounded-md bg-popover p-1 text-popover-foreground shadow-md
           animate-in z-50 origin-(--kb-menu-content-transform-origin)
           max-h-(--kb-popper-content-available-height) overflow-x-hidden
-          overflow-y-auto border
+          overflow-y-auto border outline-none
         `,
         props.class,
       )}
