@@ -268,6 +268,7 @@ fn new_instance_plan(files: Vec<InstallFileEntry>) -> InstallPlan {
             mod_loader: ModLoader::Vanilla,
             loader_version: None,
             icon_path: None,
+            cube_seed: None,
             skip_install_instance: Some(true),
             pack_info: None,
         }),

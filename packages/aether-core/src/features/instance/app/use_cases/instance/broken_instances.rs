@@ -53,6 +53,7 @@ impl ListBrokenInstancesUseCasePort for ListBrokenInstancesUseCase {
                 id: record.id,
                 origin: BrokenInstanceOrigin::Database,
                 reason: record.reason,
+                cube_seed: record.cube_seed,
             })
             .collect();
 

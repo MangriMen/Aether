@@ -1968,6 +1968,7 @@ async fn create_with_sodium(
                 mod_loader: ModLoader::Fabric,
                 loader_version: None,
                 icon_path: None,
+                cube_seed: None,
                 skip_install_instance: None,
                 pack_info: None,
             },

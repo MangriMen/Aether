@@ -181,6 +181,7 @@ impl TryFrom<InstanceV1> for Instance {
             name,
 
             icon_path: v1.icon_path,
+            cube_seed: None,
 
             install_stage: {
                 let dto: InstanceInstallStageV1 =
@@ -304,6 +305,7 @@ impl TryFrom<InstanceV2> for Instance {
             name,
 
             icon_path: v2.icon_path,
+            cube_seed: None,
 
             install_stage: {
                 let dto: InstanceInstallStageV1 =

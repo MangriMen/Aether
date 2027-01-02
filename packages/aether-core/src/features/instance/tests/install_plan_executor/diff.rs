@@ -68,6 +68,7 @@ async fn should_record_the_files_of_a_new_instance_when_it_is_created() {
                     mod_loader: ModLoader::Fabric,
                     loader_version: None,
                     icon_path: None,
+                    cube_seed: None,
                     skip_install_instance: Some(true),
                     pack_info: None,
                 }),

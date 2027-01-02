@@ -173,6 +173,7 @@ impl PackMetadata {
             mod_loader,
             loader_version,
             icon_path: None,
+            cube_seed: None,
             skip_install_instance: None,
             pack_info,
         })
@@ -480,6 +481,7 @@ mod tests {
             mod_loader: ModLoader::Fabric,
             loader_version: None,
             icon_path: None,
+            cube_seed: None,
             skip_install_instance: None,
             pack_info: None,
         });

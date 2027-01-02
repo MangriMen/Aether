@@ -119,6 +119,7 @@ pub struct SqlInstance {
     pub id: String,
     pub name: String,
     pub icon_path: Option<String>,
+    pub cube_seed: Option<i64>,
     pub install_stage: String,
 
     // Minecraft Metadata
@@ -192,6 +193,7 @@ impl TryFrom<Instance> for SqlInstance {
             id: id.clone(),
             name: s.name.into_string(),
             icon_path: s.icon_path,
+            cube_seed: s.cube_seed.map(i64::from),
             install_stage: enum_to_column(&InstanceInstallStageDto::from(s.install_stage))
                 .map_err(|e| storage_err("install_stage", &id, &e))?,
 
@@ -265,6 +267,21 @@ fn column_err(column: &str) -> BrokenInstanceReason {
     }
 }
 
+/// The stored number of the cube. One that is out of range is dropped with a warning: the cube is
+/// then drawn from the id, which is no reason to call the instance broken.
+pub fn cube_seed_from_stored(stored: Option<i64>, id: &str) -> Option<u32> {
+    let stored = stored?;
+    u32::try_from(stored)
+        .inspect_err(|_| {
+            tracing::warn!(
+                instance_id = id,
+                stored,
+                "Ignoring the cube number of the instance: it is out of range"
+            );
+        })
+        .ok()
+}
+
 impl SqlInstance {
     /// The instance this row stores, or why it cannot be read. Every reason is typed, so the
     /// row can be shown as broken instead of just missing.
@@ -304,6 +321,7 @@ impl SqlInstance {
             id,
             name,
             icon_path: row.icon_path,
+            cube_seed: cube_seed_from_stored(row.cube_seed, &row.id),
             install_stage: {
                 let dto: InstanceInstallStageDto =
                     serde_json::from_str(&format!("\"{}\"", row.install_stage.trim_matches('"')))
