@@ -961,6 +961,7 @@
       "kept": "Will not be deleted",
       "label": "Selected instances",
       "notRemoved": "Not deleted: {{names}}.",
+      "notRemovedOne": "{{name}} was not deleted: {{reason}}",
       "nothingToRemove": "Nothing to delete",
       "pinned": "pinned",
       "progressLabel": "Deleting instances",

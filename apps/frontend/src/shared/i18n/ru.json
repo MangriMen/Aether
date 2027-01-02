@@ -961,6 +961,7 @@
       "kept": "Не будут удалены",
       "label": "Выбранные инстансы",
       "notRemoved": "Не удалены: {{names}}.",
+      "notRemovedOne": "Не удалён {{name}}: {{reason}}",
       "nothingToRemove": "Удалять нечего",
       "pinned": "закреплён",
       "progressLabel": "Удаление инстансов",

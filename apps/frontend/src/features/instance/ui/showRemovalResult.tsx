@@ -58,10 +58,15 @@ export const showRemovalResult = (
 
   showError({
     title,
-    description: [
-      t('home.selection.notRemoved', { names: getNamesText(failures, t) }),
-      t('home.selection.firstReason', { name: first.name, reason }),
-    ].join(' '),
+    description:
+      failures.length === 1
+        ? t('home.selection.notRemovedOne', { name: first.name, reason })
+        : [
+            t('home.selection.notRemoved', {
+              names: getNamesText(failures, t),
+            }),
+            t('home.selection.firstReason', { name: first.name, reason }),
+          ].join(' '),
     err: first.error,
     t,
     // It names what is still there: it waits to be read.

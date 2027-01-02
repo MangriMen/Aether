@@ -251,8 +251,7 @@ describe('removal of the selected instances', () => {
     await waitUntil(() => expect(toasts()).toHaveLength(1));
     expect(removed()).toEqual(['beta', 'gamma', 'delta']);
     expect(toasts()[0]).toContain('Deleted 2 of 3');
-    expect(toasts()[0]).toContain('Not deleted: gamma.');
-    expect(toasts()[0]).toContain('held open');
+    expect(toasts()[0]).toContain('gamma was not deleted: held open');
     await waitUntil(() => expect(pressed(container)).toEqual(['card:gamma']));
   });
 
@@ -271,7 +270,7 @@ describe('removal of the selected instances', () => {
     expect(removed()).toEqual(['delta']);
     // The one made anew is not what was asked about, and is not counted.
     expect(toasts()[0]).toContain('Deleted 1 of 2');
-    expect(toasts()[0]).toContain('beta: the game is running');
+    expect(toasts()[0]).toContain('beta was not deleted: the game is running');
   });
 
   it('should_remove_a_damaged_one_by_its_own_command', async () => {
