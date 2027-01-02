@@ -35,7 +35,9 @@ export const CreateInstanceDialogBody: Component<
   const draft = createInstanceDraft(() => choices);
   const [tab, setTab] = createSignal<TabKey>(TABS.Custom);
 
-  const panelClass = 'p-3 [@media(min-height:600px)]:p-4';
+  // The top is the same in any window: its buttons and the title line up with the close button.
+  const panelClass =
+    'px-3 pt-4 pb-3 [@media(min-height:600px)]:px-4 [@media(min-height:600px)]:pb-4';
   const pictureClass = 'size-28 [@media(min-height:600px)]:size-40';
 
   return (
@@ -57,7 +59,7 @@ export const CreateInstanceDialogBody: Component<
         />
       </Show>
       <Tabs
-        class='min-h-0 min-w-0 px-6 py-3 [@media(min-height:600px)]:py-4 flex flex-col overflow-y-auto'
+        class='min-h-0 min-w-0 px-6 py-4 flex flex-col overflow-y-auto'
         value={tab()}
         onChange={(value: string) => setTab(value as TabKey)}
       >

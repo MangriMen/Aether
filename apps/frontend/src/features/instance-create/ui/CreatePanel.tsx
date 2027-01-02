@@ -28,18 +28,14 @@ export const CreatePanel: Component<CreatePanelProps> = (props) => (
     )}
     style={{ '--panel-color': props.color }}
   >
-    {/* As high as the title beside it, whose line the buttons share. */}
-    <div class='h-9 gap-1 flex w-full shrink-0 items-center justify-between'>
+    {/* As high as the title beside it, whose line the buttons share. A little wider than the
+        rest: the two of them have to fit into the narrowest panel. */}
+    <div class='-mx-1 h-9 flex shrink-0 items-center justify-between'>
       {props.actions}
     </div>
     <div class='flex grow items-center justify-center'>{props.children}</div>
     <div class='w-full shrink-0'>
-      <p
-        class='
-          instance-name line-clamp-2 [@media(min-height:600px)]:line-clamp-3
-          text-lg wrap-anywhere
-        '
-      >
+      <p class='instance-name line-clamp-3 text-lg wrap-anywhere'>
         {props.title}
       </p>
       <p class='text-sm mt-1 text-muted-foreground'>{props.subtitle}</p>

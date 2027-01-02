@@ -46,7 +46,7 @@ export const CreateInstanceForm: Component<CreateInstanceFormProps> = (
       {/* Tighter in a low window: the picture must not make the form taller than its fields. */}
       <CreateInstancePreview
         draft={draft}
-        class='rounded-lg p-2 [@media(min-height:600px)]:p-3'
+        class='rounded-lg p-2 [@media(min-height:600px)]:py-3'
         pictureClass='size-16 [@media(min-height:600px)]:size-24'
       />
 

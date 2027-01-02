@@ -51,6 +51,7 @@ export const CreateInstancePreview: Component<CreateInstancePreviewProps> = (
               <Button
                 variant='ghost'
                 size='sm'
+                class='px-2'
                 leadingIcon={IconMdiImageOutline}
                 disabled={isSending()}
                 onClick={() => props.draft.icon.pick()}
@@ -62,6 +63,7 @@ export const CreateInstancePreview: Component<CreateInstancePreviewProps> = (
             <Button
               variant='ghost'
               size='sm'
+              class='px-2'
               leadingIcon={IconMdiClose}
               disabled={isSending()}
               onClick={() => props.draft.icon.remove()}
