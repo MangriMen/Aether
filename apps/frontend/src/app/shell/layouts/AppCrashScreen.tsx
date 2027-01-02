@@ -6,7 +6,7 @@ import {
   describeError,
   ErrorDetails,
   getErrorDetails,
-  isInternalError,
+  isToldByDetails,
 } from '@/features/errors';
 import { reloadApp } from '@/platform/window';
 import { createCopyFeedback } from '@/shared/clipboard';
@@ -96,7 +96,7 @@ export const AppCrashScreen: Component<AppCrashScreenProps> = (props) => {
               {(details) => (
                 <ErrorDetails
                   details={details()}
-                  defaultOpen={isInternalError(props.cause)}
+                  defaultOpen={isToldByDetails(props.cause)}
                 />
               )}
             </Show>

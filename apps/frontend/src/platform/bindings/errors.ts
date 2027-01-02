@@ -231,8 +231,6 @@ export type InstanceErrorDto = { code: "STORAGE"; payload: {
 	limit: string,
 } } | { code: "ICON_NOT_SUPPORTED" } | { code: "CANCELLED" } | { code: "PACK_INFO_NOT_FOUND" } | { code: "UPDATER_NOT_FOUND"; payload: {
 	modpackId: string,
-} } | { code: "UPDATE_FAILED"; payload: {
-	modpackId: string,
 } } | { code: "NOT_BROKEN"; payload: {
 	instanceId: string,
 } } | { code: "UNMANAGED_INSTANCE"; payload: {

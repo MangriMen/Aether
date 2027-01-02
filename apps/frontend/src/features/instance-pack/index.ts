@@ -1,6 +1,7 @@
 export * from './api/packFiles';
 export * from './api/updateInstance';
 export * from './api/usePackGameWaitingListener';
+export * from './api/usePackUpdateFailedListener';
 export {
   describePluginUpdate,
   formatGame,

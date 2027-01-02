@@ -148,8 +148,9 @@ To let the user see why, report the error as a failure envelope (see "Reporting 
 below), passing the `HostError` as `host`: the launcher then tells the user that the command was
 not allowed, and why, with the envelope's `message` as the plugin's words. A call of an importer
 or an updater, or of a content provider while content is installed or an instance is updated, is
-told this way too; where the launcher only logs the failure (`handle_event`) or shows no toast
-(searching and browsing content), it is not shown. A plugin that turns
+told this way too, as is `handle_event` on `beforeInstanceLaunch`; where the launcher only logs the
+failure (`handle_event` on any other event) or shows no toast (searching and browsing content), it
+is not shown. A plugin that turns
 the error into plain text still fails, but the user only learns that the plugin reported an
 error. When a plugin calls another through the host and the other one reported a refusal this
 way, the refusal reaches the caller as the same `commandNotApproved`, its `message` being the
@@ -296,8 +297,11 @@ An updater that fails after it began to change files sets `filesChanged` in its 
 when what is left cannot be played, as with the mods of another game: the instance then waits for
 an update that succeeds. Without it a failed update leaves the instance playable. An updater that
 crashes or runs into a limit (time, fuel, memory) cannot say, so that counts as changed files, as
-does an answer the launcher cannot read. At a launch a failure of the plugin is only logged, and
-the game starts.
+does an answer the launcher cannot read. At a launch the game starts whatever the failure, and the
+user is told of it.
+
+Either way the user reads the message of the failure as the plugin wrote it, so say in it what
+they can do. It is shown on one line: control characters, a newline too, are escaped.
 
 ## Search filters
 
@@ -455,9 +459,10 @@ back from a call of an importer or an updater, or of a content provider while co
 or an instance is updated, makes the launcher tell the user which host the plugin was refused and
 offer to allow it. An `addressBlocked` passed back the same way makes it tell the user which
 host and port resolved to a local address and offer to let the plugin reach it, behind a
-warning (see "Local addresses the user allows"). It does nothing more where the launcher only logs the failure
-(`handle_event`) or shows no toast (searching and browsing content), and a plugin that calls another one through the
-host gets the other one's refused host or address as `pluginCallFailed`, not `hostNotAllowed` or
+warning (see "Local addresses the user allows"). So it does from `handle_event` on
+`beforeInstanceLaunch`. It does nothing more where the launcher only logs the failure (any other
+event) or shows no toast (searching and browsing content), and a plugin that calls another one
+through the host gets the other one's refused host or address as `pluginCallFailed`, not `hostNotAllowed` or
 `addressBlocked`: it is not a host of its own to ask for.
 
 ## Ids

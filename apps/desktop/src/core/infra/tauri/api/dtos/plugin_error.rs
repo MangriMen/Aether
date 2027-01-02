@@ -509,6 +509,18 @@ impl PluginErrorDto {
                 required: required.to_string(),
                 host: host.to_string(),
             },
+            // What the failure left of the files is for the core: here it is the failure itself.
+            PluginError::FunctionCallFailed {
+                function_name,
+                plugin_id,
+                error: PluginCallError::FilesChanged(error),
+            } => {
+                return Self::own(&PluginError::FunctionCallFailed {
+                    function_name: function_name.clone(),
+                    plugin_id: plugin_id.clone(),
+                    error: error.as_ref().clone(),
+                });
+            }
             PluginError::FunctionCallFailed {
                 plugin_id,
                 error: PluginCallError::CommandNotApproved { reason, details },
@@ -902,17 +914,24 @@ mod tests {
 
     #[test]
     fn should_report_the_refused_host_when_a_plugin_call_failed_that_way() {
-        assert_eq!(
-            call_failed(PluginCallError::HostNotAllowed {
-                host: "cdn.example".to_owned(),
-                details: "cdn refused".to_owned(),
-            }),
-            json!({"code": "HOST_NOT_ALLOWED", "payload": {
-                "pluginId": "p",
-                "host": "cdn.example",
-                "cause": {"type": "unknown", "details": "cdn refused"},
-            }})
-        );
+        let refused = PluginCallError::HostNotAllowed {
+            host: "cdn.example".to_owned(),
+            details: "cdn refused".to_owned(),
+        };
+
+        for error in [
+            refused.clone(),
+            PluginCallError::FilesChanged(Box::new(refused)),
+        ] {
+            assert_eq!(
+                call_failed(error),
+                json!({"code": "HOST_NOT_ALLOWED", "payload": {
+                    "pluginId": "p",
+                    "host": "cdn.example",
+                    "cause": {"type": "unknown", "details": "cdn refused"},
+                }})
+            );
+        }
     }
 
     #[test]

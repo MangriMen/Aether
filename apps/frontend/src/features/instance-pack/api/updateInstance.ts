@@ -10,6 +10,7 @@ import {
   closePackGameWaiting,
   forgetPackGameWaiting,
 } from '../ui/showPackGameWaiting';
+import { closePackUpdateFailed } from '../ui/showPackUpdateFailed';
 
 export const useUpdateInstance = () => {
   const [{ t }] = useTranslation();
@@ -21,8 +22,12 @@ export const useUpdateInstance = () => {
     // Without a version, the update picks one itself.
     mutationFn: ({ id, version }: { id: string; version?: string }) =>
       instanceCommands.update(id, version ?? null),
-    // Wherever it was started from, a second one is not to be offered meanwhile.
-    onMutate: ({ id }) => closePackGameWaiting(id),
+    // Wherever it was started from, a second one is not to be offered meanwhile, and how the
+    // last one failed is out of date.
+    onMutate: ({ id }) => {
+      closePackGameWaiting(id);
+      closePackUpdateFailed(id);
+    },
     onSuccess: (filesToChoose, { id }) => {
       forgetPackGameWaiting(id);
 

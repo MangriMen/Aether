@@ -363,14 +363,20 @@ impl Fixture {
         )
     }
 
-    /// The games the packs wait on, as told while the launch went on.
-    fn waiting(&mut self) -> Vec<InstanceGame> {
+    /// What the user was told while the launch went on: the games the pack waits on, and why it
+    /// was not updated.
+    fn notices(&mut self) -> (Vec<InstanceGame>, Vec<String>) {
         let mut waiting = Vec::new();
+        let mut failures = Vec::new();
         while let Ok(event) = self.events.try_recv() {
             match event {
                 Event::PackGameWaiting(event) => {
                     assert_eq!(event.instance_id, instance_id());
                     waiting.push(event.game);
+                }
+                Event::PackUpdateFailed(event) => {
+                    assert_eq!(event.instance_id, instance_id());
+                    failures.push(event.error.to_string());
                 }
                 Event::Instance(event) => assert!(matches!(
                     event.event,
@@ -379,7 +385,7 @@ impl Fixture {
                 other => panic!("{other:?}"),
             }
         }
-        waiting
+        (waiting, failures)
     }
 }
 
@@ -532,15 +538,20 @@ async fn should_launch_the_old_game_and_tell_of_the_new_one_when_the_pack_waits_
     fixture.launch().await.unwrap();
 
     assert_eq!(fixture.launched(), [old_game()]);
-    assert_eq!(fixture.waiting(), [waited_for]);
+    assert_eq!(fixture.notices(), (vec![waited_for], vec![]));
 }
 
 #[tokio::test]
-async fn should_launch_the_game_as_it_is_when_the_plugin_fails() {
+async fn should_launch_the_game_as_it_is_and_tell_why_when_the_plugin_fails() {
     let mut fixture = Fixture::new(None, false).await;
 
     fixture.launch().await.unwrap();
 
     assert_eq!(fixture.launched(), [old_game()]);
-    assert!(fixture.waiting().is_empty());
+    let (waiting, failures) = fixture.notices();
+    assert!(waiting.is_empty());
+    assert!(
+        matches!(&failures[..], [failure] if failure.ends_with("no network")),
+        "{failures:?}"
+    );
 }

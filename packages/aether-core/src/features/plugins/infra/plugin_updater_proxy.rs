@@ -41,8 +41,16 @@ impl Updater for PluginUpdaterProxy {
         game: InstanceGame,
     ) -> Result<PackReport, UpdaterFailure> {
         let plugin_id = self.instance.id();
-        let failed = || InstanceError::UpdateFailed {
+        let failed = |source: PluginError| InstanceError::UpdateFailed {
             modpack_id: self.capability.id.to_string(),
+            source: Box::new(source),
+        };
+        let call_failed = |error: PluginCallError| {
+            failed(PluginError::FunctionCallFailed {
+                function_name: self.capability.handler.clone(),
+                plugin_id: plugin_id.clone(),
+                error,
+            })
         };
 
         let handler = self.capability.handler.clone();
@@ -70,7 +78,7 @@ impl Updater for PluginUpdaterProxy {
             Ok(Some(answer)) => read_pack_report(&answer).map_err(|err| {
                 tracing::error!("Could not read the answer of updater '{plugin_id}': {err}");
                 UpdaterFailure {
-                    error: failed(),
+                    error: call_failed(PluginCallError::Codec(err.to_string())),
                     files_changed: true,
                 }
             }),
@@ -81,8 +89,8 @@ impl Updater for PluginUpdaterProxy {
             Err(err) => {
                 tracing::error!("Error updating instance by plugin '{plugin_id}': {err:?}");
                 Err(UpdaterFailure {
-                    error: refusal(&err).unwrap_or_else(failed),
                     files_changed: may_have_changed_files(&err),
+                    error: refusal(&err).unwrap_or_else(|| failed(err)),
                 })
             }
             Ok(None) => {
@@ -92,7 +100,7 @@ impl Updater for PluginUpdaterProxy {
                     self.capability.handler,
                     self.capability.id
                 );
-                Err(failed().into())
+                Err(call_failed(PluginCallError::MissingFunction).into())
             }
         }
     }
@@ -285,11 +293,22 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn should_report_a_failed_update_when_the_updater_fails_another_way() {
+    async fn should_report_why_the_update_failed_when_the_updater_fails_another_way() {
         let err = failure(failing_updater(NOT_FOUND)).await.error;
 
         assert!(
-            matches!(&err, InstanceError::UpdateFailed { modpack_id } if modpack_id == "packwiz"),
+            matches!(
+                &err,
+                InstanceError::UpdateFailed { modpack_id, source }
+                    if modpack_id == "packwiz"
+                        && matches!(
+                            &**source,
+                            PluginError::FunctionCallFailed {
+                                error: PluginCallError::Plugin(message),
+                                ..
+                            } if message == "got 404"
+                        )
+            ),
             "{err:?}"
         );
     }

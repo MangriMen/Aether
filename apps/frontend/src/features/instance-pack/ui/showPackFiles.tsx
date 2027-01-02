@@ -2,13 +2,13 @@ import type { Instance } from '@/features/instance';
 import type { TFunction } from '@/shared/i18n';
 
 import { showDialog } from '@/shared/dialogs';
-import { Button } from '@/shared/ui-kit';
+import { Button, showToast } from '@/shared/ui-kit';
 
 import { createInstanceToasts } from '../lib/createInstanceToasts';
 import { PackFilesDialog } from './PackFilesDialog';
 
 /** The next update, and the dialog, make a toast out of date. */
-const toasts = createInstanceToasts();
+const toasts = createInstanceToasts(showToast);
 
 export const showPackFiles = (instanceId: Instance['id']) => {
   toasts.close(instanceId);
