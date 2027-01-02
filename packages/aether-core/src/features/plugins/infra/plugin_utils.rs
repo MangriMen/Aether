@@ -326,6 +326,32 @@ fn command_value_to_host(
     Ok(value.to_owned())
 }
 
+/// An argument of `run_command` as the program gets it. Unlike a program or a folder, one in
+/// `/instances` is passed on also when it does not resolve: the refusal comes before the user is
+/// asked, so it would let a plugin find out unseen which files an instance has.
+fn argument_to_host(
+    id: &PluginId,
+    argument: &str,
+    location_info: &LocationInfo,
+) -> Result<String, PluginError> {
+    command_value_to_host(id, argument, location_info)
+        .or_else(|refused| instance_argument_by_name(argument, location_info).ok_or(refused))
+}
+
+/// The host path `#/instances/…` spells, by its names alone.
+fn instance_argument_by_name(argument: &str, location_info: &LocationInfo) -> Option<String> {
+    let plugin_path = PluginPath::parse(argument.strip_prefix('#')?).ok()?;
+    let relative = plugin_path.strip_prefix(&CoreMount::Instances.plugin_root_path())?;
+    let root = crate::shared::io::infra::canonicalize(location_info.instances_dir()).ok()?;
+
+    Some(
+        relative
+            .fold(root, |host, segment| host.join(segment))
+            .to_string_lossy()
+            .into_owned(),
+    )
+}
+
 /// Refuse a network or device path before anything opens it, unless one of `trusted_roots` is
 /// such a path too: merely resolving `\\server\share\…` makes Windows connect to that server and
 /// offer it the user's credentials.
@@ -427,7 +453,7 @@ pub(crate) fn plugin_command_to_host(
     let resolved_args: Vec<String> = command
         .args
         .iter()
-        .map(|arg| command_value_to_host(id, arg, location_info))
+        .map(|arg| argument_to_host(id, arg, location_info))
         .collect::<Result<_, PluginError>>()?;
 
     let resolved_current_dir =
@@ -1277,6 +1303,47 @@ mod tests {
             let mut command = packwiz_command(&layout.java_bin.to_string_lossy());
             command.current_dir = Some(current_dir.clone());
             assert!(refused(&command), "{current_dir} must be refused");
+        }
+    }
+
+    #[test]
+    fn should_not_tell_whether_an_instance_file_exists_when_a_command_is_refused() {
+        let layout = layout();
+        let instance = layout
+            .location_info
+            .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap());
+        std::fs::write(instance.join("servers.dat"), b"").unwrap();
+
+        for name in ["servers.dat", "missing.dat"] {
+            let mut command = packwiz_command(&layout.java_bin.to_string_lossy());
+            command
+                .args
+                .push(format!("#/instances/{INSTANCE_ID}/{name}"));
+            let to_host = |command: &CommandDto| {
+                plugin_command_to_host(
+                    &plugin_id(),
+                    command,
+                    &layout.location_info,
+                    &layout.allowed(),
+                )
+            };
+
+            let host_command = to_host(&command).expect("an instance argument is passed on");
+            assert_eq!(
+                PathBuf::from(host_command.args.last().unwrap()),
+                crate::shared::io::infra::canonicalize(&instance)
+                    .unwrap()
+                    .join(name)
+            );
+
+            command.args.push("#/cache/missing.jar".to_owned());
+            assert!(
+                matches!(
+                    to_host(&command),
+                    Err(PluginError::AccessViolation { path, .. }) if path == "/cache/missing.jar"
+                ),
+                "the refusal must not be about {name}"
+            );
         }
     }
 

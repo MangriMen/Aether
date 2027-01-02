@@ -64,7 +64,8 @@ calls (the linker drops the imports of the others); with your own `#[host_fn] ex
 
 An optional list of names, for rights a plugin does not have by default. This version of the
 launcher knows none, and a plugin that asks for one it does not know is not enabled, forced or
-not: otherwise it would run and fail where it relies on that right.
+not: otherwise it would run and fail where it relies on that right. A misspelled key (`permission`)
+is ignored like any unknown key of the manifest: check the manifest against its JSON schema.
 
 ## Restarts lose the plugin's memory
 
@@ -98,8 +99,9 @@ the consent below); what it refuses fails the call as `accessDenied`.
   that of the instance. After the `#` comes a plain path under `/cache` or `/instances` (`/` and
   names: no empty, `.` or `..` part, no `\`, no trailing `/`, no device name such as `nul`), and
   what it names must exist and stay inside that folder once links are resolved; otherwise the
-  call is refused. Only a value that starts with `#` is resolved: `--file=#/cache/x` is passed as
-  written.
+  call is refused. An argument under `/instances` is passed on even if nothing is there, so that
+  a refusal does not tell which files an instance has. Only a value that starts with `#` is
+  resolved: `--file=#/cache/x` is passed as written.
 * **`/mnt/<drive>/…`**: a value that starts with `/mnt/` is turned back into the drive path it
   spells on Windows (`/mnt/d/packs/x` → `D:\packs\x`), by its text alone, whatever is mounted
   there; on other systems it is passed as written.
