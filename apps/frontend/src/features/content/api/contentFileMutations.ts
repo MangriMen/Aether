@@ -150,6 +150,27 @@ export const useLinkContentSources = () => {
   }));
 };
 
+export const useUnlinkContentSource = () => {
+  const queryClient = useQueryClient();
+  const [{ t }] = useTranslation();
+
+  return useMutation(() => ({
+    mutationFn: ({ id, path }: { id: string; path: string }) =>
+      instanceCommands.unlinkContentSource(id, path),
+    onSettled: (_, __, { id }) => {
+      refreshContents(queryClient, id);
+    },
+    onError: (err) => {
+      showError({
+        title: t('content.failedToUnlinkSource'),
+        err,
+        t,
+        persistent: false,
+      });
+    },
+  }));
+};
+
 export const useImportContents = () => {
   const queryClient = useQueryClient();
   const [{ t }] = useTranslation();

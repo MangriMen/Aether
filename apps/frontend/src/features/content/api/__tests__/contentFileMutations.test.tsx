@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   removeContents: vi.fn(),
   importContents: vi.fn(),
   linkContentSources: vi.fn(),
+  unlinkContentSource: vi.fn(),
   showError: vi.fn(),
   showToast: vi.fn(),
 }));
@@ -31,6 +32,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => ({
     removeContents: mocks.removeContents,
     importContents: mocks.importContents,
     linkContentSources: mocks.linkContentSources,
+    unlinkContentSource: mocks.unlinkContentSource,
   },
 }));
 vi.mock('@/features/errors', async (importOriginal) => ({
@@ -52,6 +54,7 @@ import {
   useImportContents,
   useLinkContentSources,
   useRemoveContents,
+  useUnlinkContentSource,
 } from '../contentFileMutations';
 
 const { mount } = setupQueryTest();
@@ -71,6 +74,7 @@ const setup = (running: Record<string, RunningGameState> = {}) => {
     remove: ReturnType<typeof useRemoveContents>;
     import: ReturnType<typeof useImportContents>;
     link: ReturnType<typeof useLinkContentSources>;
+    unlink: ReturnType<typeof useUnlinkContentSource>;
   };
   const client = newQueryClient();
 
@@ -83,6 +87,7 @@ const setup = (running: Record<string, RunningGameState> = {}) => {
       remove: useRemoveContents(),
       import: useImportContents(),
       link: useLinkContentSources(),
+      unlink: useUnlinkContentSource(),
     };
 
     return null;
@@ -319,6 +324,31 @@ describe('content mutations', () => {
 
     await waitUntil(() => expect(failed.isReadAgain()).toBe(true));
     expect(mocks.showError).not.toHaveBeenCalled();
+  });
+
+  it('should_read_the_contents_again_when_unlinking_succeeds_or_fails', async () => {
+    const args = { id: 'one', path: 'mods/a.jar' };
+    const ok = setup();
+
+    await ok.actions.unlink.mutate(args);
+
+    expect(mocks.unlinkContentSource).toHaveBeenCalledWith('one', 'mods/a.jar');
+    await waitUntil(() => expect(ok.isReadAgain()).toBe(true));
+    expect(mocks.showError).not.toHaveBeenCalled();
+
+    const err = new Error('still installing');
+    mocks.unlinkContentSource.mockRejectedValue(err);
+    const failed = setup();
+    await failed.actions.unlink.mutate(args).catch(() => {});
+
+    await waitUntil(() => expect(failed.isReadAgain()).toBe(true));
+    expect(mocks.showError).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        title: 'Failed to unlink the source',
+        err,
+        persistent: false,
+      }),
+    );
   });
 
   it('imports files of a type, shows no toast and reads the contents again', async () => {
