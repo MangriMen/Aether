@@ -3,6 +3,8 @@ import type { Component } from 'solid-js';
 import IconMdiClose from '~icons/mdi/close';
 import { onSettled, Show } from 'solid-js';
 
+import { isBrokenItem } from '@/features/instance';
+import { AddToGroupButton } from '@/features/instance-groups';
 import { useTranslation } from '@/shared/i18n';
 import { Button, CombinedTooltip, IconButton } from '@/shared/ui-kit';
 
@@ -17,6 +19,9 @@ export type SelectionBarProps = {
   /** What the selection is said to be, here and to a screen reader. */
   summary: string | undefined;
   onClose: () => void;
+  /** The selected ones are in a group of the user now. */
+  onAddedToGroup: () => void;
+  onNewGroupSaved: () => void;
 };
 
 /**
@@ -36,6 +41,13 @@ export const SelectionBar: Component<SelectionBarProps> = (props) => {
 
     return () => style.removeProperty(TOAST_LIFT);
   });
+
+  /** A damaged one is not put into a group. */
+  const groupableIds = () =>
+    props.selection
+      .visible()
+      .filter((instance) => !isBrokenItem(instance))
+      .map(({ id }) => id);
 
   const selectAll = () => {
     // The button goes with what it selected: its neighbour takes the focus.
@@ -67,6 +79,11 @@ export const SelectionBar: Component<SelectionBarProps> = (props) => {
           </Button>
         </Show>
         {/* The actions on the selected ones go here, before the way out. */}
+        <AddToGroupButton
+          instanceIds={groupableIds()}
+          onAdded={props.onAddedToGroup}
+          onNewGroupSaved={props.onNewGroupSaved}
+        />
         <CombinedTooltip
           data-selection-close=''
           label={t('home.selection.clear')}

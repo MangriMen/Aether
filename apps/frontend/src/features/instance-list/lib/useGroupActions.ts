@@ -6,6 +6,8 @@ import {
   type InstanceGroup,
 } from '@/features/instance-groups';
 
+import { isFocusLost } from './isFocusLost';
+
 /** Marks the heading of a group with its key: the focus goes there when its control is gone. */
 export const GROUP_HEADING_ATTRIBUTE = 'data-group-heading';
 
@@ -37,13 +39,7 @@ export const useGroupActions = (
       onSaved: () => {
         flush();
 
-        const active = document.activeElement;
-
-        // A dialog on its way out still holds the focus, and may have nowhere to give it.
-        if (
-          active === document.body ||
-          active?.closest('[role="dialog"][data-closed]')
-        ) {
+        if (isFocusLost()) {
           (headings()[placeOf(group)] ?? getFallback())?.focus();
         }
       },

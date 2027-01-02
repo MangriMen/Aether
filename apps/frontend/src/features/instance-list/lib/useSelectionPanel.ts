@@ -8,6 +8,7 @@ import type { GridItem } from '../model/instanceOrder';
 import type { SelectableInstance } from '../model/selection';
 
 import { SELECT_PLACE_ATTRIBUTE } from '../model/selectionContext';
+import { isFocusLost } from './isFocusLost';
 import { useInstanceSelection } from './useInstanceSelection';
 import { useSelectionKeys } from './useSelectionKeys';
 import { useSelectionPlaces } from './useSelectionPlaces';
@@ -73,24 +74,28 @@ export const useSelectionPanel = (options: {
   };
 
   /** Ends the selection; the focus does not go with the bar. */
-  const leave = () => {
+  const leave = (isFocusLost = false) => {
     const wasInBar = !!bar?.contains(document.activeElement);
     const place = selection.returnPlace();
 
     selection.clear();
 
-    if (wasInBar) {
+    if (wasInBar || isFocusLost) {
       flush();
       focusPlace(options.page(), place, options.search());
     }
   };
+
+  /** Ends the selection after an action, which may have left the focus nowhere. */
+  const finish = () => leave(isFocusLost());
 
   useSelectionKeys(options.page, selection);
 
   return {
     selection,
     summary,
-    leave,
+    leave: () => leave(),
+    finish,
     /** For an Escape on the page: `true` when there was a selection to end. */
     takeEscape: () => {
       if (!selection.isMode()) {
