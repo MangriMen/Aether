@@ -1,10 +1,10 @@
 import { createMemo } from 'solid-js';
 
 import { useBuiltFraction } from '@/features/progress';
-import { getSeedFromId } from '@/features/world';
 
 import type { InstanceInstallStage } from '../model/installStage';
 
+import { getCubeSeed } from '../model/getCubeSeed';
 import { getWorldState } from '../model/worldState';
 
 export type WorldLookSource = {
@@ -50,7 +50,7 @@ export const useWorldLook = (source: WorldLookSource) => {
 
   return {
     // `??`: zero is a number of its own.
-    seed: () => source.cubeSeed ?? getSeedFromId(source.id),
+    seed: () => getCubeSeed(source),
     state,
     secondsPlayed: () => source.timePlayed ?? 0,
     progress: () => held()?.fraction ?? null,

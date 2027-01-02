@@ -11,5 +11,6 @@ export * from './jsonify';
 export * from './mergeDefined';
 export * from './noop';
 export * from './pick';
+export * from './singleFlight';
 export * from './stopPropagation';
 export * from './typescript';

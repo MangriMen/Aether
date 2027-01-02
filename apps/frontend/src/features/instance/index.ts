@@ -17,6 +17,7 @@ export * from './model/brokenInstance';
 export * from './model/capabilities';
 export * from './model/compareInstances';
 export * from './model/dto';
+export * from './model/getCubeSeed';
 export * from './model/installStage';
 export * from './model/instance';
 export {

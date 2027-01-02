@@ -2,10 +2,13 @@ import type { Accessor } from 'solid-js';
 
 import { createMemo } from 'solid-js';
 
-import type { Instance, EditInstanceIcon } from '@/features/instance';
-
-import { getSeedFromId, rollSeed } from '@/features/world';
-import { noop } from '@/shared/utils';
+import {
+  getCubeSeed,
+  type Instance,
+  type EditInstanceIcon,
+} from '@/features/instance';
+import { rollSeed } from '@/features/world';
+import { noop, singleFlight } from '@/shared/utils';
 
 import type { InstanceSettingsTabProps } from '../model/instanceSettingsTabProps';
 
@@ -33,28 +36,17 @@ export const useGeneralSettingsHandler = ({
   const onIconChange = (iconPath: string | null) =>
     editInstanceIcon({ instanceId: instance().id, iconPath });
 
-  let isRolling = false;
-
-  const onRollCube = () => {
-    // One write at a time: two could reach the core out of order.
-    if (isRolling) {
-      return;
-    }
-
-    isRolling = true;
-
+  // One write at a time: two could reach the core out of order.
+  const onRollCube = singleFlight(async () => {
     const { id, cubeSeed } = instance();
 
-    void editInstanceIcon({
+    await editInstanceIcon({
       instanceId: id,
-      cubeSeed: rollSeed(cubeSeed ?? getSeedFromId(id)),
+      cubeSeed: rollSeed(getCubeSeed({ id, cubeSeed })),
     })
       // The mutation tells the failure itself.
-      .catch(noop)
-      .finally(() => {
-        isRolling = false;
-      });
-  };
+      .catch(noop);
+  });
 
   return { initialValues, onRename, onIconChange, onRollCube };
 };
