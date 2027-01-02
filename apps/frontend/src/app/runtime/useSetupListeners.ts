@@ -14,6 +14,7 @@ import {
 } from '@/features/instance';
 import {
   usePackGameWaitingListener,
+  usePackOptionalFilesListener,
   usePackUpdateFailedListener,
 } from '@/features/instance-pack';
 import { useJavaEventsListener } from '@/features/java';
@@ -29,6 +30,7 @@ import { useUpdateSync } from '@/features/update';
 export const useSetupListeners = () => {
   useInstanceEventsListener();
   usePackGameWaitingListener();
+  usePackOptionalFilesListener();
   usePackUpdateFailedListener();
   useWarningEventsListener();
   useProgressEventsListener();

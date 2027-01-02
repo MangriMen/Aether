@@ -15,6 +15,8 @@ import { InstallationTab } from '../InstallationTab';
 const mutations = vi.hoisted(() => ({
   install: vi.fn(),
   update: vi.fn(),
+  updatePack: vi.fn(),
+  chooseOptionalFiles: vi.fn(),
   refetch: vi.fn(),
   showPackFiles: vi.fn(),
 }));
@@ -25,6 +27,7 @@ const answers = vi.hoisted(() => ({
   check: undefined as unknown,
   failed: false,
   pending: false,
+  listingFor: undefined as 'update' | 'choice' | undefined,
 }));
 
 // A signal, as the running games are a store: the card follows a game that starts.
@@ -51,6 +54,11 @@ vi.mock('@/features/instance-pack', async (importOriginal) => ({
   showPackFiles: mutations.showPackFiles,
   usePackFiles: () => ({ data: () => answers.packFiles }),
   useUpdateInstance: () => ({ mutate: mutations.update }),
+  useAskedPackUpdate: () => ({
+    listingFor: () => answers.listingFor,
+    updatePack: mutations.updatePack,
+    chooseOptionalFiles: mutations.chooseOptionalFiles,
+  }),
 }));
 
 vi.mock('@/shared/i18n', async (importOriginal) => ({
@@ -161,12 +169,15 @@ afterEach(() => {
   dispose = undefined;
   mutations.install.mockReset();
   mutations.update.mockReset();
+  mutations.updatePack.mockReset();
+  mutations.chooseOptionalFiles.mockReset();
   mutations.refetch.mockReset();
   mutations.showPackFiles.mockReset();
   answers.packFiles = undefined;
   answers.check = undefined;
   answers.failed = false;
   answers.pending = false;
+  answers.listingFor = undefined;
   setRunning(undefined);
   document.body.innerHTML = '';
 
@@ -246,6 +257,43 @@ describe('InstallationTab', () => {
     const container = mount('installed', PACK);
 
     expect(button(container, 'instance.packFiles.available')).toBeUndefined();
+  });
+
+  describe('a pack its plugin updates', () => {
+    const OPTIONAL = 'instance.optionalFiles.title';
+
+    it('should_leave_the_questions_to_the_update_by_the_plugin', () => {
+      answers.check = { status: 'unknown' };
+      const container = mount('installed', PACK);
+
+      button(container, 'common.update')!.click();
+      button(container, OPTIONAL)!.click();
+
+      for (const ask of [mutations.updatePack, mutations.chooseOptionalFiles]) {
+        expect(ask).toHaveBeenCalledExactlyOnceWith(
+          'instance-1',
+          expect.any(Function),
+        );
+      }
+
+      expect(mutations.update).not.toHaveBeenCalled();
+    });
+
+    it('should_block_both_while_the_optional_files_are_listed', () => {
+      answers.check = { status: 'unknown' };
+      answers.listingFor = 'choice';
+      const container = mount('installed', PACK);
+
+      expect(button(container, 'common.update')!.disabled).toBe(true);
+      expect(button(container, OPTIONAL)!.disabled).toBe(true);
+    });
+
+    it('should_offer_no_optional_files_when_the_launcher_updates_the_pack', () => {
+      answers.check = { status: 'up_to_date', versionId: 'v1' };
+      const container = mount('installed', PACK);
+
+      expect(button(container, OPTIONAL)).toBeUndefined();
+    });
   });
 
   const openDialog = () => {

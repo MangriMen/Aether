@@ -1,17 +1,14 @@
 import type { Component } from 'solid-js';
 
-import { CombinedDialog } from '@/shared/ui-kit';
+import { CombinedDialog, type CombinedDialogProps } from '@/shared/ui-kit';
 
-import { closeDialog, showDialog } from './globalDialog';
-
-// Every dialog gets its own id, so several can be open at once without replacing each other.
-let dialogCounter = 0;
+import { askInDialog } from './askInDialog';
 
 /**
  * Asks the user a yes-or-no question in a dialog. Resolves with the answer; closing the dialog
  * any other way is a "no".
  */
-export const askConfirmation = (texts: {
+export const askConfirmation = async (texts: {
   header?: string;
   description?: string;
   /** The line breaks of the description are paragraphs; not for one holding text from outside. */
@@ -27,24 +24,12 @@ export const askConfirmation = (texts: {
   grantsAccess?: boolean;
   /** More about what is asked, which may arrive while the question is on screen. */
   details?: Component;
-}) =>
-  new Promise<boolean>((resolve) => {
-    const dialogId = `askConfirmation-${++dialogCounter}`;
-    let answered = false;
+}): Promise<boolean> => {
+  const variant = texts.destructive ? 'destructive' : undefined;
 
-    const answer = (allowed: boolean) => {
-      if (answered) {
-        return;
-      }
-
-      answered = true;
-      closeDialog(dialogId);
-      resolve(allowed);
-    };
-
-    const variant = texts.destructive ? 'destructive' : undefined;
-
-    showDialog(dialogId, CombinedDialog, {
+  const allowed = await askInDialog<boolean, CombinedDialogProps>(
+    CombinedDialog,
+    (answer) => ({
       variant,
       buttonOkVariant: texts.grantsAccess ? 'secondary' : variant,
       safeDefault: texts.grantsAccess,
@@ -57,10 +42,8 @@ export const askConfirmation = (texts: {
       buttonCancelText: texts.deny,
       onOk: () => answer(true),
       onCancel: () => answer(false),
-      onOpenChange: (open: boolean) => {
-        if (!open) {
-          answer(false);
-        }
-      },
-    });
-  });
+    }),
+  );
+
+  return allowed ?? false;
+};

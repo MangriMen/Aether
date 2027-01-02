@@ -11,13 +11,20 @@ import { cn } from '@/shared/utils';
 type CheckboxRootProps<T extends ValidComponent = 'div'> =
   CheckboxPrimitive.CheckboxRootProps<T> & {
     label?: JSX.Element;
+    /** More about what the label names, under it. */
+    description?: JSX.Element;
     class?: string;
   };
 
 const Checkbox = <T extends ValidComponent = 'div'>(
   props: PolymorphicProps<T, CheckboxRootProps<T>>,
 ) => {
-  const others = omit(props as CheckboxRootProps, 'label', 'class');
+  const others = omit(
+    props as CheckboxRootProps,
+    'label',
+    'description',
+    'class',
+  );
 
   return (
     <CheckboxPrimitive.Root
@@ -26,12 +33,15 @@ const Checkbox = <T extends ValidComponent = 'div'>(
           group gap-2 inline-flex items-center
           data-disabled:cursor-not-allowed data-disabled:opacity-50
         `,
+        // The box stands by the first line.
+        { 'items-start *:data-[slot=box]:mt-0.5': props.description },
         props.class,
       )}
       {...others}
     >
       <CheckboxPrimitive.Input class='peer' />
       <CheckboxPrimitive.Control
+        data-slot='box'
         class='
           size-4 rounded-sm border-border-dynamic/15 bg-secondary/control
           peer-focus-visible:ring-ring
@@ -53,8 +63,20 @@ const Checkbox = <T extends ValidComponent = 'div'>(
           <IconMdiCheck class='size-4' />
         </CheckboxPrimitive.Indicator>
       </CheckboxPrimitive.Control>
-      <Show when={props.label}>
-        <CheckboxPrimitive.Label>{props.label}</CheckboxPrimitive.Label>
+      <Show
+        when={props.description}
+        fallback={
+          <Show when={props.label}>
+            <CheckboxPrimitive.Label>{props.label}</CheckboxPrimitive.Label>
+          </Show>
+        }
+      >
+        <div class='min-w-0 flex flex-col'>
+          <CheckboxPrimitive.Label>{props.label}</CheckboxPrimitive.Label>
+          <CheckboxPrimitive.Description class='text-muted-foreground wrap-anywhere'>
+            {props.description}
+          </CheckboxPrimitive.Description>
+        </div>
       </Show>
     </CheckboxPrimitive.Root>
   );

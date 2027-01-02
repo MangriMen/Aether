@@ -7,10 +7,15 @@ import type * as Ipc from '@/platform/ipc';
 import { button, buttonNames } from '@/test/dom';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
+import { WithRunningInstances } from '@/test/WithRunningInstances';
 
 const commands = vi.hoisted(() => ({
   install: vi.fn(() => new Promise<null>(() => {})),
   update: vi.fn(() => new Promise<null>(() => {})),
+  get: vi.fn(() => Promise.resolve({ id: 'b' })),
+  listOptionalFilesOfInstance: vi.fn(() =>
+    Promise.resolve({ game: null, files: [] }),
+  ),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
@@ -33,7 +38,9 @@ const mount = (packPending: boolean) => {
     packPending,
   } as Instance;
   const { container } = queryTest.mount(() => (
-    <NotInstalledNotice instance={instance} />
+    <WithRunningInstances>
+      <NotInstalledNotice instance={instance} />
+    </WithRunningInstances>
   ));
 
   return container;
@@ -80,7 +87,9 @@ describe('NotInstalledNotice', () => {
     gameOnly.click();
     flush();
 
-    expect(commands.update).toHaveBeenCalledExactlyOnceWith('b', null, null);
+    await waitUntil(() =>
+      expect(commands.update).toHaveBeenCalledExactlyOnceWith('b', null, null),
+    );
     expect(commands.install).not.toHaveBeenCalled();
   });
 

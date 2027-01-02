@@ -2,7 +2,7 @@ import IconMdiDownload from '~icons/mdi/download';
 import { Show, type Component } from 'solid-js';
 
 import { useInstallInstance, type Instance } from '@/features/instance';
-import { useUpdateInstance } from '@/features/instance-pack';
+import { useAskedPackUpdate } from '@/features/instance-pack';
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
 
@@ -18,10 +18,10 @@ export const NotInstalledNotice: Component<NotInstalledNoticeProps> = (
   const [{ t }] = useTranslation();
 
   const install = useInstallInstance();
-  const update = useUpdateInstance();
+  const update = useAskedPackUpdate();
 
   // Of both: the stage hides the notice only once the backend reports it.
-  const isBusy = () => install.isPending || update.isPending;
+  const isBusy = () => install.isPending || update.isPending();
 
   const handleInstall = () => {
     if (!isBusy()) {
@@ -31,8 +31,7 @@ export const NotInstalledNotice: Component<NotInstalledNoticeProps> = (
 
   const handleContinue = () => {
     if (!isBusy()) {
-      // Without a version, the interrupted one is gone on with.
-      void update.mutate({ id: props.instance.id });
+      void update.resumePack(props.instance.id);
     }
   };
 

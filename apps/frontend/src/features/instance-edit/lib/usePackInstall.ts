@@ -3,7 +3,10 @@ import { createSignal, type Accessor } from 'solid-js';
 import type { ContentVersion } from '@/features/content';
 import type { Instance, PackUpdate } from '@/features/instance';
 
-import { getWaitingGame, useUpdateInstance } from '@/features/instance-pack';
+import {
+  useAskedPackUpdate,
+  useUpdateInstance,
+} from '@/features/instance-pack';
 import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 
@@ -27,7 +30,10 @@ export const usePackInstall = (pack: {
   const [{ t }] = useTranslation();
 
   const { mutate: updateInstance } = useUpdateInstance();
+  const askedUpdate = useAskedPackUpdate();
   const [isChoosingVersion, setIsChoosingVersion] = createSignal(false);
+
+  const canInstall = () => !pack.isBlocked();
 
   /** Installs the version, `undefined` for one the update picks, once the user agrees. */
   const installOnceAllowed = async (
@@ -43,7 +49,7 @@ export const usePackInstall = (pack: {
     });
 
     // A game or an install may have started while the question was open.
-    if (!allowed || pack.isBlocked()) {
+    if (!allowed || !canInstall()) {
       return;
     }
 
@@ -59,12 +65,16 @@ export const usePackInstall = (pack: {
 
   const handleUpdate = () => {
     const found = pack.found();
-    // The very version the question is about, not whatever is newest by the answer.
-    const version =
-      found && found.status !== 'unknown' ? found.versionId : undefined;
+
+    if (found?.status === 'unknown') {
+      void askedUpdate.updatePack(pack.instance().id, canInstall);
+
+      return;
+    }
 
     void installOnceAllowed(
-      version,
+      // The very version the question is about, not whatever is newest by the answer.
+      found?.versionId,
       found?.status === 'up_to_date'
         ? reinstallQuestion()
         : {
@@ -74,7 +84,6 @@ export const usePackInstall = (pack: {
               pack.instance(),
               found,
               pack.findVersion,
-              getWaitingGame(pack.instance().id),
             ),
             allow: t('common.update'),
           },
@@ -108,7 +117,11 @@ export const usePackInstall = (pack: {
   return {
     isChoosingVersion,
     setIsChoosingVersion,
+    /** What the plugin that updates the pack is asked about it for, while it is. */
+    listingFor: askedUpdate.listingFor,
     handleUpdate,
     handleChoose,
+    handleChooseOptionalFiles: () =>
+      void askedUpdate.chooseOptionalFiles(pack.instance().id, canInstall),
   };
 };

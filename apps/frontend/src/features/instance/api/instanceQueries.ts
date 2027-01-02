@@ -39,25 +39,6 @@ export const useCreateInstance = () => {
   }));
 };
 
-export const useImportInstance = () => {
-  const [{ t }] = useTranslation();
-
-  return useMutation(() => ({
-    mutationFn: instanceCommands.import,
-    onError: (err) => {
-      if (isCancelledError(err)) {
-        return;
-      }
-
-      showError({
-        title: t('instance.importError'),
-        err,
-        t,
-      });
-    },
-  }));
-};
-
 export const useInstances = () => {
   return useAnsweredQuery(
     () => ({

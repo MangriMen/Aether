@@ -2,11 +2,7 @@ import type { ContentVersion } from '@/features/content';
 import type { Instance, PackUpdate } from '@/features/instance';
 import type { TFunction } from '@/shared/i18n';
 
-import {
-  describePluginUpdate,
-  formatGame,
-  type WaitingGame,
-} from '@/features/instance-pack';
+import { formatGame } from '@/features/instance-pack';
 
 type VersionGame = Pick<
   Extract<PackUpdate, { status: 'available' }>,
@@ -116,17 +112,11 @@ export const describeInstall = (
 export const describeUpdate = (
   t: TFunction,
   instance: InstanceGame,
-  found: PackUpdate | undefined,
+  found: Exclude<PackUpdate, { status: 'unknown' }> | undefined,
   findListed: (id: string) => VersionSupport | undefined,
-  /** The game a pack its plugin updates has moved to, when a launch told. */
-  waitingGame: WaitingGame | undefined,
 ) => {
   if (!found) {
     return t('instance.instanceSettings.updateUncheckedDescription');
-  }
-
-  if (found.status === 'unknown') {
-    return describePluginUpdate(t, waitingGame);
   }
 
   return describeInstall(

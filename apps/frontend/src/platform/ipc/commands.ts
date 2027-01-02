@@ -126,6 +126,8 @@ export const instanceCommands = {
   createWithContent: withIdempotency(instanceRawCommands.createWithContent),
   import: withIdempotency(instanceRawCommands.import),
   listImporters: instanceRawCommands.listImporters,
+  listOptionalFilesOfSource: instanceRawCommands.listOptionalFilesOfSource,
+  listOptionalFilesOfInstance: instanceRawCommands.listOptionalFilesOfInstance,
   list: instanceRawCommands.list,
   listBroken: instanceRawCommands.listBroken,
   removeBroken: withIdempotency(instanceRawCommands.removeBroken),

@@ -1,11 +1,12 @@
 export * from './api/packFiles';
 export * from './api/updateInstance';
 export * from './api/usePackGameWaitingListener';
+export * from './api/usePackOptionalFilesListener';
 export * from './api/usePackUpdateFailedListener';
-export {
-  describePluginUpdate,
-  formatGame,
-  getWaitingGame,
-} from './model/waitingGame';
-export type { WaitingGame } from './model/waitingGame';
+export * from './lib/useAskedPackUpdate';
+export * from './lib/useAskForDownloads';
+export { getManualDownloads } from './model/manualDownloads';
+export type { OptionalFile, OptionalFilesChoice } from './model/optionalFiles';
+export { formatGame } from './model/waitingGame';
+export * from './ui/showOptionalFiles';
 export * from './ui/showPackFiles';

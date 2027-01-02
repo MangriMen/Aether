@@ -1,6 +1,7 @@
 import { createMemo, type Accessor } from 'solid-js';
 
-import { useRunningInstancesContext, type Instance } from '@/features/instance';
+import type { Instance } from '@/features/instance';
+
 import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
 
@@ -10,6 +11,7 @@ import {
   type PackCopy,
   type PackFile,
 } from '../model/packFiles';
+import { useIsGameOn } from './useIsGameOn';
 
 /** Choosing between the versions of pack files and deleting them: a loss is asked about. */
 export const usePackFileActions = (
@@ -17,16 +19,12 @@ export const usePackFileActions = (
   files: Accessor<PackFile[]>,
 ) => {
   const [{ t }] = useTranslation();
-  const [, { get: getRunning }] = useRunningInstancesContext();
+  const isInstanceGameOn = useIsGameOn();
 
   const choose = useChoosePackFiles();
   const remove = useRemovePackFile();
 
-  const isGameOn = createMemo(() => {
-    const running = getRunning(instanceId());
-
-    return Boolean(running?.isRunning || running?.isLoading);
-  });
+  const isGameOn = createMemo(() => isInstanceGameOn(instanceId()));
 
   // The controls are not disabled for the moment a change takes: they would lose the focus.
   const isBlocked = () => isGameOn() || choose.isPending || remove.isPending;

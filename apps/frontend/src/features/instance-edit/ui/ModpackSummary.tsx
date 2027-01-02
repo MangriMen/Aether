@@ -1,7 +1,9 @@
-import { Show, type Component } from 'solid-js';
+import { Show, type ParentComponent } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, Skeleton } from '@/shared/ui-kit';
+
+import { ModpackSummaryAction } from './ModpackSummaryAction';
 
 export type ModpackSummaryProps = {
   name: string;
@@ -15,8 +17,11 @@ export type ModpackSummaryProps = {
   onShowPackFiles: () => void;
 };
 
-/** The texts about the pack: what is installed and what is new about it. */
-export const ModpackSummary: Component<ModpackSummaryProps> = (props) => {
+/**
+ * The texts about the pack: what is installed and what is new about it. The children are more of
+ * what can be done about it, under the texts.
+ */
+export const ModpackSummary: ParentComponent<ModpackSummaryProps> = (props) => {
   const [{ t }] = useTranslation();
 
   return (
@@ -45,17 +50,12 @@ export const ModpackSummary: Component<ModpackSummaryProps> = (props) => {
       </Show>
       <Show when={props.packFilesCount}>
         {(count) => (
-          <Button
-            size='sm'
-            variant='link'
-            // Room between the ring and the letters, the text stays where it was.
-            class='px-1 -mx-1 h-auto w-fit'
-            onClick={() => props.onShowPackFiles()}
-          >
+          <ModpackSummaryAction onClick={() => props.onShowPackFiles()}>
             {t('instance.packFiles.available', { count: count() })}
-          </Button>
+          </ModpackSummaryAction>
         )}
       </Show>
+      {props.children}
     </div>
   );
 };
