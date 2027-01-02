@@ -182,6 +182,13 @@ A file that the app reads back later (settings, metadata, a cache entry, a manif
 
 Whether a legacy store has been migrated is decided only by an explicit mark: a `*.migrated` file or a record in `app_meta`. It is never inferred from the data: `get()` and `list()` return a default on an empty database, and a row can exist for reasons other than a migration. A migration that needs another migration's data reads it from the new storage, not from the legacy one. Each migration has a test "empty SQLite + legacy data", and one test runs the whole chain in one temp directory in the order the container starts it.
 
+### 10.5. What hangs on an instance row
+
+- Groups are tables of their own (`instance_groups`, `instance_group_members`), not a field of `Instance`: an instance is written whole, so any write of it would overwrite the membership.
+- Membership and the pin (`pinned_instance`) go with the instance by cascade, because a new instance with the same name can get the id of a removed one. For the same reason a migration must not rebuild `instances` with `DROP TABLE`, which would wipe every table that cascades from it; use `ADD COLUMN`.
+- `instance_groups.name_key`, which keeps names unique, is lowercased in Rust: SQLite's `NOCASE` folds only ASCII, not Cyrillic.
+- An edit of a group sends what to add and remove, not the whole member list, so a check in the instance menu and the group dialog do not overwrite each other.
+
 ---
 
 ## 11. Limits and Untrusted Input
@@ -195,6 +202,19 @@ Whether a legacy store has been migrated is decided only by an explicit mark: a 
 ### 11.2. HTTP clients for untrusted URLs
 
 A URL that comes from a plugin, from provider metadata or from Markdown is fetched only by a client whose redirect policy is `Policy::none()` or a `Policy::custom` that checks every hop by the same rule as the first URL (https, public host, allowlist). A shared client with the default policy is for fixed, trusted hosts only. Examples: `VettedHops` in the plugin `http_*` host functions; `icon_redirect_policy` in `features/instance/infra/fs_content_icon_cache.rs`.
+
+### 11.3. Plugin consent
+
+- What the user agreed a plugin may do is kept in the database, outside the plugin's folder: swapping files cannot widen its access. The core checks it when a plugin is enabled, reloaded or started with the app.
+- An archive's sha256 proves it is the file that was previewed, not that the user agreed: every install or update takes the expected hash, and the UI shows the permissions on every path.
+- "Always allow" for a command is bound to the plugin build and to the whole run: Java, options, working folder, every argument, the jar, the files the arguments name and the jars and libraries in the working folder. The jar alone is not enough, a swapped one next to it would run foreign code. What cannot be checked can only be allowed once. Arguments are stored as a hash, as a pack URL can hold a token.
+- Revoking goes by the command hash, without the file hashes: a stale settings page would otherwise silently revoke nothing.
+- A denial is kept in memory with its time. If the user has since started something the command is for, they are asked again.
+
+### 11.4. Plugin source and version
+
+- A repository is recognised by its numeric GitHub id, not its name: after a rename someone else can take the name. The id is fetched with the archive and remembered only after a successful install.
+- While the plugin API is 0.x, a new minor is a breaking change: a plugin built for `^0.5` is incompatible with 0.6.
 
 ---
 
@@ -213,6 +233,7 @@ A URL that comes from a plugin, from provider metadata or from Markdown is fetch
 - A backend event is `<Name>EventDto` deriving `Type, Event`, with a field `pub seq: u32`, taken from the one shared counter. It is registered through `get_specta_events()`.
 - When an event has several kinds, the kind is a field `#[serde(flatten)] kind: <Name>EventKindDto`.
 - The frontend listens only through `useEventListener`, which drops a `seq` it has seen.
+- The stage of a long task comes from the core as a code (`ProgressStage`), not a phrase, so that it can be translated: a new stage is also a DTO variant and a key in `ru.json` and `en.json`.
 - Example: `apps/desktop/src/features/events/infra/tauri/dtos/cache_event.rs`, `apps/desktop/src/features/plugins/infra/tauri/dtos/plugin_event.rs`.
 
 ### 12.3. DTOs
@@ -224,3 +245,39 @@ A URL that comes from a plugin, from provider metadata or from Markdown is fetch
 ### 12.4. Errors
 
 A DTO carries the error code, typed arguments (id, path, URL without query, version, status, limit), translatable `reason` codes and a `cause` category. Raw error text may cross the boundary only as `cause: { type: "unknown", details }`, which the frontend shows only in a collapsible details block. Never put `to_string()` into any other field. The cause of every failed command is logged. The frontend side is in `apps/frontend/ARCHITECTURE.md`, rule 9.
+
+---
+
+## 13. Changing an Instance
+
+### 13.1. The instance lock
+
+- The lock (`InstanceLocks`) is not reentrant, yet an update and a launch hold it while calling a plugin, which may call `enable_contents` and need it. The core therefore lends the lock for that one call (`lending_instance_lock`, `lent_or_within`): same plugin, same instance, same thread. A host function that calls `lock()` would wait for its own caller.
+- A reentrant lock would let any concurrent call of that plugin through; releasing the lock for the call would let others into the folder.
+- Content providers are not lent the lock: an install plan is made of the files as they are, so they must not change meanwhile.
+
+### 13.2. Pack delivery
+
+- The install stage says what is running now; `pending_pack` says that the pack is still to be delivered, and survives a crash. Both are written with the instance in one transaction, and a pending pack never goes with `Installed`.
+- A file is recorded, with its owner, before it is moved in: after an interrupted run the next plan of that pack still removes what is left over.
+- A failed plugin import marks the pack instances it created `NotInstalled` at once, not at the next start.
+- `pack_delivered_files` keeps hashes of what the pack delivered: without that base an edited config cannot be told from an untouched one. The hash is written before the file (`delivered = 0`) and marked delivered when the whole pack is in. Content archives (`.jar`, `.zip` directly in a content folder) are not in it: they are replaced as a whole.
+
+### 13.3. Content file records
+
+- A record (`pack_files`) answers three different questions: `installed_by`, which plan may replace or remove the file; `install_reason`, whether the user chose it or the launcher added it; `update` with its provider, what content it is.
+- Dependencies are installed by the same plan as the mod (one progress bar, cancellation and rollback), but each is recorded under its own content: otherwise updating the mod would remove them as files it no longer has.
+- `install_reason` is written at install time, as it cannot be reconstructed later.
+- A file linked by its hash is recorded under the provider chosen for its platform in the settings, not the one asked: an install would not recognise it and would add a second copy. Reading and network run without the lock; the record is written under it, after rechecking the file's size and modification time.
+- Only one file of a project is linked, since a version change replaces every file of the project. A mod for another loader is not linked either: the dependency search trusts a record and would not install the right build.
+- A linked file with no owner is marked as chosen by the user, so a pack update does not add its own copy. Not so when it may be the pack's, for instance one installed before owners were recorded.
+
+---
+
+## 14. Interface
+
+- The cube and the island of an instance are drawn from `instances.cube_seed`, or from the `id` when it is `NULL`. Any change to the generation changes the worlds users already know.
+- Software rendering cannot be told by the frame rate: the processor keeps up at the cost of its cores. Where the renderer's name does not give it away, the time of a few island frames is measured once.
+- WebKitGTK can take the app down during a page flight, and the app cannot tell in advance: a mark is set for the flight, and one found at the next start turns flights off.
+- The query of groups sits under the instance list key, so what refreshes the list refreshes the groups: a new instance with the id of a removed one must not appear in its groups.
+- Checks in the "Groups" menu of an instance are a draft, sent once the menu and the removal question are closed: both live inside the card, which may leave the page with its group.
