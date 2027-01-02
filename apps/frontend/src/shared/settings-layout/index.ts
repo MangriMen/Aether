@@ -7,3 +7,6 @@ export * from './SettingsSection';
 export * from './SettingsSelect';
 export * from './SettingsTabs';
 export * from './SettingsTabsColumn';
+export * from './SettingsTabsHeader';
+export * from './SettingsTabsProvider';
+export * from './SettingsTabsToggle';

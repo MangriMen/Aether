@@ -26,11 +26,19 @@ vi.mock('@/shared/ui-kit', () => {
   return {
     Dialog: Pass,
     DialogContent: Pass,
-    DialogHeader: Pass,
     DialogTitle: Pass,
     IconButton: () => null,
   };
 });
+vi.mock('@/shared/settings-layout', () => ({
+  focusSelectedTab: vi.fn(),
+  SettingsTabsProvider: (props: { children?: JSX.Element }) => (
+    <>{props.children}</>
+  ),
+  SettingsTabsHeader: (props: { children?: JSX.Element }) => (
+    <>{props.children}</>
+  ),
+}));
 vi.mock('../SettingsView', () => ({
   SettingsView: (props: { tab?: SettingsTab }) => (
     <span data-testid='tab'>{props.tab ?? 'default'}</span>

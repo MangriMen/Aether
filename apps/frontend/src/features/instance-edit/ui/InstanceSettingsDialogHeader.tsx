@@ -9,7 +9,8 @@ import {
   InstanceIcon,
 } from '@/features/instance';
 import { useTranslation } from '@/shared/i18n';
-import { DialogHeader, DialogTitle } from '@/shared/ui-kit';
+import { SettingsTabsHeader } from '@/shared/settings-layout';
+import { DialogTitle } from '@/shared/ui-kit';
 
 type InstanceSettingsDialogHeaderProps = ComponentProps<'div'> & {
   instance: Instance;
@@ -23,8 +24,8 @@ export const InstanceSettingsDialogHeader: Component<
   const [{ t }] = useTranslation();
 
   return (
-    <DialogHeader {...others}>
-      <DialogTitle class='gap-2 pl-6 text-muted-foreground flex items-center'>
+    <SettingsTabsHeader {...others}>
+      <DialogTitle class='gap-2 min-w-0 text-muted-foreground flex items-center'>
         <div class='gap-1 flex items-center'>
           <div class='gap-2 flex items-center'>
             <InstanceIcon
@@ -39,6 +40,6 @@ export const InstanceSettingsDialogHeader: Component<
           <span class='text-foreground'>{t('instance.settings')}</span>
         </div>
       </DialogTitle>
-    </DialogHeader>
+    </SettingsTabsHeader>
   );
 };

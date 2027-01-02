@@ -9,11 +9,14 @@ import type { SettingsTab } from '@/features/settings';
 
 import { useSettingsSearchParams } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
-import { focusSelectedTab } from '@/shared/settings-layout';
+import {
+  focusSelectedTab,
+  SettingsTabsHeader,
+  SettingsTabsProvider,
+} from '@/shared/settings-layout';
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   IconButton,
 } from '@/shared/ui-kit';
@@ -55,7 +58,7 @@ export const SettingsDialog: Component<SettingsDialogProps> = (props) => {
         class={cn(
           // The title and the tabs stay: only the pane of the chosen tab scrolls.
           // No transition: the dialog transitions all, and the new size would animate in jerks.
-          'bg-background/hard p-0 pt-6 @container/tabs-root flex flex-col overflow-clip transition-none',
+          'bg-background/hard p-0 pt-4 @container/tabs-root flex flex-col overflow-clip transition-none',
           {
             'modal-adaptive-bounds': !isFullScreen(),
             'top-[calc(50%+20px)] size-full max-h-[calc(100%-60px)] max-w-[calc(100%-16px)]':
@@ -80,16 +83,16 @@ export const SettingsDialog: Component<SettingsDialogProps> = (props) => {
           />
         }
       >
-        <DialogHeader class='gap-2 pr-20 pl-6 z-50 w-max flex-row'>
-          <DialogTitle class='mt-0! self-center'>
-            {t('settings.title')}
-          </DialogTitle>
-        </DialogHeader>
-        <SettingsView
-          class='pl-3 grow'
-          tab={tab()}
-          onChangeTab={handleChangeTab}
-        />
+        <SettingsTabsProvider>
+          <SettingsTabsHeader class='pr-20 z-50 w-max'>
+            <DialogTitle class='mt-0!'>{t('settings.title')}</DialogTitle>
+          </SettingsTabsHeader>
+          <SettingsView
+            class='pl-3 grow'
+            tab={tab()}
+            onChangeTab={handleChangeTab}
+          />
+        </SettingsTabsProvider>
       </DialogContent>
     </Dialog>
   );

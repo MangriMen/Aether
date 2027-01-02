@@ -7,10 +7,12 @@ import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
 import { SettingsTabsTrigger } from '../SettingsTabs';
+import { SettingsTabsColumn } from '../SettingsTabsColumn';
 import {
   SETTINGS_TABS_EXPANDED_KEY,
-  SettingsTabsColumn,
-} from '../SettingsTabsColumn';
+  SettingsTabsProvider,
+} from '../SettingsTabsProvider';
+import { SettingsTabsToggle } from '../SettingsTabsToggle';
 
 const { mount, unmountAll } = setupQueryTest();
 
@@ -36,12 +38,15 @@ const render = async () => {
     <>
       <Dialog open onOpenChange={onOpenChange}>
         <DialogContent>
-          <Tabs defaultValue='one' orientation='vertical'>
-            <SettingsTabsColumn>
-              <SettingsTabsTrigger value='one' icon={Icon} label='One' />
-              <SettingsTabsTrigger value='two' icon={Icon} label='Two' />
-            </SettingsTabsColumn>
-          </Tabs>
+          <SettingsTabsProvider>
+            <SettingsTabsToggle />
+            <Tabs defaultValue='one' orientation='vertical'>
+              <SettingsTabsColumn>
+                <SettingsTabsTrigger value='one' icon={Icon} label='One' />
+                <SettingsTabsTrigger value='two' icon={Icon} label='Two' />
+              </SettingsTabsColumn>
+            </Tabs>
+          </SettingsTabsProvider>
         </DialogContent>
       </Dialog>
       {/* Stands for a question asked over the dialog. */}
