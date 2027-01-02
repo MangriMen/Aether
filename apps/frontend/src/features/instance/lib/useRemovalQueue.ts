@@ -82,6 +82,8 @@ export const useRemovalQueue = (): RemovalQueue => {
   const listeners = new Set<() => () => void>();
   let isActive = false;
   let isStopped = false;
+  /** The one at its turn: "Stop" does not take it back. */
+  let current: string | undefined;
 
   // With the app torn down nothing shows the queue or stops it: the rest is not removed.
   onCleanup(() => {
@@ -119,10 +121,10 @@ export const useRemovalQueue = (): RemovalQueue => {
         return { name, block };
       }
 
-      setIsLoading(id, true);
-      flush();
-
       try {
+        setIsLoading(id, true);
+        flush();
+
         await (target.isBroken
           ? instanceCommands.removeBroken(id)
           : instanceCommands.remove(id));
@@ -163,6 +165,8 @@ export const useRemovalQueue = (): RemovalQueue => {
           isStopping: false,
         });
         flush();
+
+        current = target.id;
 
         const outcome = await removeOne(target);
 
@@ -218,7 +222,15 @@ export const useRemovalQueue = (): RemovalQueue => {
 
       isStopped = true;
       setProgress((was) => was && { ...was, isStopping: true });
-      flush();
+
+      // Those left out wait for nothing: they may be launched and removed again.
+      for (const id of waiting) {
+        if (id !== current) {
+          waiting.delete(id);
+        }
+      }
+
+      publishPending();
     },
     onEnd: (listener) => {
       listeners.add(listener);

@@ -47,7 +47,11 @@ vi.mock('../../lib/useAddInstance', () => ({
   useAddInstance: () => ({ create: vi.fn(), openCatalog: vi.fn() }),
 }));
 
-import { resetInstanceFilterSession } from '../../model/instanceFilterStore';
+import { ARRANGEMENT_STORAGE_KEY } from '../../model/instanceArrangementStore';
+import {
+  resetInstanceFilterSession,
+  setSearchQuery,
+} from '../../model/instanceFilterStore';
 import { InstancesPanel } from '../InstancesPanel';
 
 const instance = (id: string, created: string) => ({
@@ -120,14 +124,18 @@ afterEach(() => {
   settle();
 });
 
+// In a group the place names the group too.
 const card = (container: HTMLElement, id: string) =>
   container.querySelector<HTMLButtonElement>(
-    `button[data-select-place="card:${id}"]`,
+    `button[data-select-place^="card:${id}"]`,
   );
 
 const show = async () => {
   const running = runningInstancesValue();
-  const state: Record<string, { isLoading: boolean; isRunning: boolean }> = {};
+  const state: Record<
+    string,
+    { isLoading: boolean; isRunning: boolean; isLaunching?: boolean }
+  > = {};
   const [isOnPage, setOnPage] = createSignal(true);
   let queue!: ReturnType<typeof useRemovalQueueContext>;
 
@@ -189,6 +197,14 @@ const ask = async (container: HTMLElement) => {
 };
 
 const confirm = (count: number) => press(button(dialog()!, `Delete ${count}`)!);
+
+// Whatever number it names: what is sent is what these tests are about.
+const confirmAny = () =>
+  press(
+    [...dialog()!.querySelectorAll('button')].find((element) =>
+      /^Delete \d+$/.test(element.textContent ?? ''),
+    )!,
+  );
 
 const toasts = () =>
   [...document.querySelectorAll('[data-toast-id]')].map(
@@ -253,6 +269,107 @@ describe('removal of the selected instances', () => {
     expect(toasts()[0]).toContain('Deleted 2 of 3');
     expect(toasts()[0]).toContain('gamma was not deleted: held open');
     await waitUntil(() => expect(pressed(container)).toEqual(['card:gamma']));
+  });
+
+  it('should_leave_nothing_waiting_when_a_removal_fails', async () => {
+    const { container, queue } = await show();
+
+    const second = deferred<void>();
+
+    commands.remove
+      .mockRejectedValueOnce(new Error('held open'))
+      .mockImplementationOnce(async () => {
+        await second.promise;
+        throw new Error('held open');
+      });
+    select(container, 'beta', 'gamma');
+    await ask(container);
+    confirm(2);
+
+    // The failed one is free while the queue goes on.
+    await waitUntil(() => expect(removed()).toEqual(['beta', 'gamma']));
+    expect(queue.isPending('beta')).toBe(false);
+    expect(queue.isPending('gamma')).toBe(true);
+    second.resolve();
+
+    await waitUntil(() => expect(toasts()).toHaveLength(1));
+    expect(queue.isPending('gamma')).toBe(false);
+  });
+
+  it('should_skip_the_one_that_began_to_launch_and_start_no_second_removal', async () => {
+    const { container, queue, state } = await show();
+    const first = deferred<void>();
+
+    commands.remove.mockImplementationOnce(async (id: string) => {
+      await first.promise;
+      drop(id);
+    });
+    select(container, 'beta', 'gamma');
+    await ask(container);
+    confirm(2);
+    await waitUntil(() => expect(commands.remove).toHaveBeenCalled());
+
+    state.gamma = { isLoading: true, isRunning: false, isLaunching: true };
+    queue.start([
+      {
+        isBroken: false,
+        id: 'omega',
+        name: 'omega',
+        created: '2026-01-01',
+        isPinned: false,
+        isInstalling: false,
+      },
+    ]);
+    first.resolve();
+
+    await waitUntil(() => expect(toasts()).toHaveLength(1));
+    expect(removed()).toEqual(['beta']);
+    expect(toasts()[0]).toContain('gamma was not deleted: launching');
+  });
+
+  it('should_remove_only_what_is_in_sight_when_a_search_hides_a_part', async () => {
+    const { container } = await show();
+
+    select(container, 'beta', 'gamma', 'delta');
+    setSearchQuery('beta');
+    flush();
+    await ask(container);
+    confirmAny();
+
+    await waitUntil(() => expect(toasts()).toHaveLength(1));
+    expect(removed()).toEqual(['beta']);
+
+    setSearchQuery('');
+    flush();
+    await waitUntil(() =>
+      expect(pressed(container)).toEqual(['card:gamma', 'card:delta']),
+    );
+  });
+
+  it('should_remove_only_what_is_in_sight_when_a_group_is_collapsed', async () => {
+    commands.listGroups.mockImplementation(async () => [
+      { id: 'one', name: 'One', instanceIds: ['beta'] },
+    ]);
+    localStorage.setItem(ARRANGEMENT_STORAGE_KEY, '{"grouping":"custom"}');
+    const { container } = await show();
+    const heading = () =>
+      [...container.querySelectorAll('button[aria-expanded]')].find((element) =>
+        element.textContent?.includes('One'),
+      )!;
+
+    await waitUntil(() => expect(heading()).toBeDefined());
+    select(container, 'beta', 'delta');
+    press(heading());
+    await ask(container);
+    confirmAny();
+
+    await waitUntil(() => expect(toasts()).toHaveLength(1));
+    expect(removed()).toEqual(['delta']);
+
+    press(heading());
+    await waitUntil(() =>
+      expect(pressed(container)).toEqual(['card:beta@one']),
+    );
   });
 
   it('should_skip_the_one_that_started_and_the_one_made_anew_after_the_question', async () => {
@@ -353,6 +470,10 @@ describe('removal of the selected instances', () => {
       expect(container.querySelector('[role="search"]')).toBeNull(),
     );
     press(button(container, 'Stop')!);
+
+    // Those left out wait no more, the one at its turn still does.
+    expect(queue.isPending('delta')).toBe(false);
+    expect(queue.isPending('beta')).toBe(true);
     first.resolve();
 
     await waitUntil(() => expect(toasts()).toEqual(['Deleted 1 of 3']));
