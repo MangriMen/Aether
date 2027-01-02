@@ -70,7 +70,7 @@ export const NotInstalledNotice: Component<NotInstalledNoticeProps> = (
           <Button
             leadingIcon={IconMdiDownload}
             disabled={isInstalling()}
-            busy={isListing()}
+            loading={isListing()}
             onClick={handleContinue}
           >
             {t('instance.packInterruptedContinue')}

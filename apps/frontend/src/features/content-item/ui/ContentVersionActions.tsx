@@ -71,7 +71,8 @@ export const ContentVersionActions: Component<ContentVersionActionsProps> = (
           }
           onClick={install}
           loading={isInstalling()}
-          disabled={isCurrentVersionInstalled() || !props.item}
+          disabled={!props.item}
+          aria-disabled={isCurrentVersionInstalled() ? 'true' : undefined}
         />
       </CombinedTooltip>
       <Show when={props.version.webUrl}>

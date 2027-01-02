@@ -7,6 +7,7 @@ import type { Instance, InstanceCardView } from '@/features/instance';
 
 import { Toaster } from '@/shared/ui-kit';
 import { deferred } from '@/test/deferred';
+import { isBlocked } from '@/test/dom';
 import { renderWithLanguage } from '@/test/renderWithLanguage';
 import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
@@ -205,9 +206,12 @@ describe('the card as a row', () => {
     (view, installStage, isInSight) => {
       mount(() => view, { ...INSTANCE, installStage });
 
-      const launch = document.querySelector('button:disabled')!;
+      const launch = [...document.querySelectorAll('button')].find(isBlocked)!;
 
-      expect(launch.classList.contains('disabled:opacity-90')).toBe(isInSight);
+      // An install blocks it through `aria-disabled`.
+      expect(launch.classList.contains('aria-disabled:opacity-90')).toBe(
+        isInSight,
+      );
       expect(launch.classList.contains('disabled:opacity-0')).toBe(!isInSight);
     },
   );
@@ -244,6 +248,18 @@ describe('the card as a tile', () => {
 });
 
 describe('launching from the card', () => {
+  it('should_keep_the_focus_when_play_becomes_stop_and_play_again', () => {
+    mount();
+    named('button', 'Play: Sky pack')!.focus();
+
+    startLaunch();
+    startGame();
+    expect(document.activeElement).toBe(named('button', 'Stop: Sky pack'));
+
+    tellProcess(false);
+    expect(document.activeElement).toBe(named('button', 'Play: Sky pack'));
+  });
+
   it('should_send_one_launch_for_a_double_press_and_another_once_it_is_over', async () => {
     const answer = deferred<void>();
     commands.launch.mockReturnValueOnce(answer.promise);
@@ -307,10 +323,10 @@ describe('removing from the card', () => {
     await waitUntil(() => expect(commands.remove.mock.calls).toEqual([['a']]));
     // Held off while the removal runs.
     const launch = () => named('button', 'Play: Sky pack') as HTMLButtonElement;
-    await waitUntil(() => expect(launch().disabled).toBe(true));
+    await waitUntil(() => expect(isBlocked(launch())).toBe(true));
 
     answer.resolve();
-    await waitUntil(() => expect(launch().disabled).toBe(false));
+    await waitUntil(() => expect(isBlocked(launch())).toBe(false));
   });
 
   it('should_remove_nothing_when_the_confirmation_is_refused', async () => {

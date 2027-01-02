@@ -2,7 +2,6 @@ import type { Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, showToast } from '@/shared/ui-kit';
-import { cn } from '@/shared/utils';
 
 import { useCheckedEnable } from '../lib/useCheckedEnable';
 
@@ -43,7 +42,7 @@ export const EnableDependencyButton: Component<EnableDependencyButtonProps> = (
     <Button
       variant='secondary'
       size='sm'
-      class={cn('shrink-0', { 'opacity-50': isPending() })}
+      class='shrink-0'
       // Not `disabled`: that would drop the focus of the keyboard.
       aria-disabled={isPending() ? 'true' : undefined}
       aria-label={t('content.dependencies.enableName', { name: props.name })}

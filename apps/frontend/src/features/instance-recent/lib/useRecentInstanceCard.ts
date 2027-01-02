@@ -151,11 +151,9 @@ export const useRecentInstanceCard = (props: CardRow) => {
     }
   };
 
-  // A launch blocks Play and then puts Stop in its place: nobody has left the card.
+  // A removal that waits blocks Play: nobody has left the card.
   const settleLostFocus = (left: HTMLElement) => {
-    if (!left.isConnected) {
-      findPlayButton(card)?.focus();
-    } else if (left.matches(':disabled')) {
+    if (left.matches(':disabled')) {
       trigger().focus();
     } else {
       props.onCardOpenChange(false);

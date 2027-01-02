@@ -32,6 +32,8 @@ vi.mock('@/shared/ui-kit', async (importOriginal) => ({
   showToast: vi.fn(),
 }));
 
+import { isBlocked } from '@/test/dom';
+
 import { useAllowBlockedAddress } from '../useAllowBlockedAddress';
 
 const blocked = (host: string, port: number) =>
@@ -127,7 +129,7 @@ describe('useAllowBlockedAddress', () => {
     expect(texts.description).not.toContain('is a name');
 
     await vi.waitFor(() => expect(isBusy(button)).toBe(false));
-    expect(button.disabled).toBe(true);
+    expect(isBlocked(button)).toBe(true);
   });
 
   it.each(['nas.lan', 'app.localhost'])(
@@ -157,7 +159,7 @@ describe('useAllowBlockedAddress', () => {
 
     await vi.waitFor(() => expect(askConfirmation).toHaveBeenCalledOnce());
     await vi.waitFor(() => expect(isBusy(button)).toBe(false));
-    expect(button.disabled).toBe(false);
+    expect(isBlocked(button)).toBe(false);
     expect(commands.grantLocalHostAccess).not.toHaveBeenCalled();
   });
 

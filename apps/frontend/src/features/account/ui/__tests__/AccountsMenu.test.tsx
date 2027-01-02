@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type * as Ipc from '@/platform/ipc';
 
+import { isBlocked } from '@/test/dom';
 import {
   alert,
   deferredCalls,
@@ -96,7 +97,7 @@ describe('AccountsMenu', () => {
     expect(hasLoginMethods(container)).toBe(true);
 
     retryButton(container).click();
-    await waitUntil(() => expect(retryButton(container).disabled).toBe(true));
+    await waitUntil(() => expect(isBlocked(retryButton(container))).toBe(true));
     retryButton(container).click();
     flush();
     expect(listAccounts).toHaveBeenCalledTimes(2);

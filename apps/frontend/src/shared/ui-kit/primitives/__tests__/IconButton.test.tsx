@@ -44,10 +44,12 @@ describe('IconButton', () => {
     expect(button().textContent).toBe('');
   });
 
-  it('shows a spinner and disables the button while loading', () => {
+  it('shows a spinner and blocks the button while loading', () => {
     mount(() => <IconButton icon={TestIcon} loading />);
 
-    expect(button().disabled).toBe(true);
+    // Not `disabled`, which would drop the focus.
+    expect(button().disabled).toBe(false);
+    expect(button().getAttribute('aria-disabled')).toBe('true');
     expect(document.querySelector('[data-testid="icon"]')).toBeNull();
     expect(document.querySelector('svg')).not.toBeNull();
   });

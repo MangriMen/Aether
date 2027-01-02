@@ -109,7 +109,7 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
             <Show when={check.data()?.status === 'unknown'}>
               <ModpackSummaryAction
                 disabled={isBlocked() || install.listingFor() === 'update'}
-                busy={install.listingFor() === 'choice'}
+                loading={install.listingFor() === 'choice'}
                 onClick={install.handleChooseOptionalFiles}
               >
                 {t('instance.optionalFiles.title')}
@@ -137,7 +137,7 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
                 check.isPending() ||
                 install.listingFor() === 'choice'
               }
-              busy={install.listingFor() === 'update'}
+              loading={install.listingFor() === 'update'}
             >
               {isUpToDate()
                 ? t('instance.instanceSettings.reinstall')

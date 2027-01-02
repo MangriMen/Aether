@@ -133,10 +133,7 @@ export const SelectedRowsActions: Component<SelectedRowsActionsProps> = (
         <CombinedTooltip
           label={sources.blockedReason() ?? t('instance.linkSources.action')}
           as={IconButton}
-          class='
-            size-8 p-0 text-lg
-            aria-disabled:cursor-not-allowed aria-disabled:opacity-50
-          '
+          class='size-8 p-0 text-lg'
           variant='ghost'
           size='sm'
           icon={IconMdiFileSearch}

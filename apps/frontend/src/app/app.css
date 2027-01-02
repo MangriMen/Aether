@@ -106,6 +106,8 @@
 }
 
 @custom-variant dark (&:where(.dark, .dark *, [data-kb-theme=dark], [data-kb-theme=dark] *));
+/* One blocked through `aria-disabled`, which keeps the focus, does not light up either. */
+@custom-variant enabled (&:enabled:where(:not([aria-disabled='true'])));
 /* A block of the home page high enough for the picture of an instance to stand over its name. */
 @custom-variant tall-block (@container (min-height: 250px));
 /* High enough for the larger picture of a wide window too. */

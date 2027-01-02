@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { button } from '@/test/dom';
+import { button, isBlocked } from '@/test/dom';
 import { renderWithLanguage } from '@/test/renderWithLanguage';
 import { runningInstancesValue } from '@/test/runningInstances';
 
@@ -90,7 +90,7 @@ describe('InstanceActionButton', () => {
   ] as const)('should_block_the_launch_when_the_stage_is_%s', (stage, name) => {
     const { host } = mount(stage);
 
-    expect(button(host, name)?.disabled).toBe(true);
+    expect(isBlocked(button(host, name))).toBe(true);
 
     button(host, name)!.click();
 
@@ -114,7 +114,7 @@ describe('InstanceActionButton', () => {
       running({ isLoading: true, isRunning: false }),
     );
 
-    expect(button(host, PLAY)?.disabled).toBe(true);
+    expect(isBlocked(button(host, PLAY))).toBe(true);
     expect(busy(PLAY, host)).toBe(true);
   });
 });

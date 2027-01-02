@@ -54,7 +54,7 @@ export const TaskActions: Component<{ payload: ProgressEvent }> = (props) => {
               size='sm'
               icon={IconClose}
               loading={state() === 'requested'}
-              disabled={state() !== 'open'}
+              disabled={state() === 'closed'}
               onClick={() => cancelProgress(props.payload.progressBarId)}
             />
           )}

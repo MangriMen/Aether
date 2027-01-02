@@ -31,6 +31,7 @@ vi.mock('@/shared/ui-kit', async (importOriginal) => ({
 }));
 
 import { deferred } from '@/test/deferred';
+import { isBlocked } from '@/test/dom';
 
 import { useAllowRefusedHost } from '../useAllowRefusedHost';
 
@@ -118,7 +119,7 @@ describe('useAllowRefusedHost', () => {
     answer.resolve(false);
 
     await vi.waitFor(() => expect(isBusy(button)).toBe(false));
-    expect(button.disabled).toBe(false);
+    expect(isBlocked(button)).toBe(false);
     expect(commands.grantHostAccess).not.toHaveBeenCalled();
   });
 
@@ -145,7 +146,10 @@ describe('useAllowRefusedHost', () => {
     grant.resolve({ type: 'granted', host: 'cdn.example' });
 
     await vi.waitFor(() => expect(isBusy(button)).toBe(false));
-    expect(button.disabled).toBe(true);
+    expect(isBlocked(button)).toBe(true);
+
+    button.click();
+    expect(askConfirmation).toHaveBeenCalledOnce();
   });
 
   it('should_offer_the_button_again_when_the_grant_failed', async () => {
@@ -160,7 +164,7 @@ describe('useAllowRefusedHost', () => {
     grant.reject(new Error('refused'));
 
     await vi.waitFor(() => expect(isBusy(button)).toBe(false));
-    expect(button.disabled).toBe(false);
+    expect(isBlocked(button)).toBe(false);
   });
 
   it('should_keep_the_brackets_of_an_ipv6_host', () => {

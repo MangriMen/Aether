@@ -52,7 +52,6 @@ export const LinkSourcesSearch: Component<LinkSourcesSearchProps> = (props) => {
         <Button
           ref={props.mainRef}
           variant='secondary'
-          class='aria-disabled:cursor-not-allowed aria-disabled:opacity-50'
           aria-disabled={props.isCancelBlocked ? 'true' : undefined}
           onClick={props.onCancel}
         >

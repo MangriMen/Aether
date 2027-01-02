@@ -68,7 +68,8 @@ export const ContentVersionHeader: Component<{
             variant={misfit() ? 'warning' : 'default'}
             onClick={install}
             loading={isInstalling()}
-            disabled={isCurrentVersionInstalled() || !props.item}
+            disabled={!props.item}
+            aria-disabled={isCurrentVersionInstalled() ? 'true' : undefined}
           >
             <Dynamic component={misfit() ? IconMdiAlert : icon()} />
             {installLabel()}

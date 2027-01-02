@@ -102,7 +102,7 @@ const PluginImportBody: Component<{
           {t('common.cancel')}
         </Button>
         <Button
-          disabled={!canConfirm() || props.importPlugin.isPending}
+          disabled={!canConfirm()}
           loading={props.importPlugin.isPending}
           onClick={() => void confirm()}
         >

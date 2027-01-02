@@ -51,8 +51,11 @@ describe('PluginUpdateButton', () => {
     });
     const { container, onUpdate } = render();
 
-    button(container, 'Check for updates')!.click();
+    const check = button(container, 'Check for updates')!;
+    check.focus();
+    check.click();
     await waitUntil(() => expect(buttonNames(container)).toEqual(['Update']));
+    expect(document.activeElement).toBe(button(container, 'Update'));
     button(container, 'Update')!.click();
 
     expect(onUpdate).toHaveBeenCalledExactlyOnceWith('v2');

@@ -1,5 +1,5 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { JSX, ValidComponent } from '@solidjs/web';
+import type { ComponentProps, JSX, ValidComponent } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
 import type { Component } from 'solid-js';
 
@@ -11,6 +11,7 @@ import { Match, Switch, omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
 
+import { createLoadingClick } from '../lib/createLoadingClick';
 import { buttonVariants } from './Button';
 
 const SVG_CHILD_FILL_VARIANTS = {
@@ -47,6 +48,7 @@ type IconButtonProps<T extends ValidComponent = 'button'> =
   ButtonPrimitive.ButtonRootProps<T> &
     VariantProps<typeof iconButtonVariants> & {
       icon?: Component;
+      /** Takes no presses but keeps the focus, unless it is `disabled` as well. */
       loading?: boolean;
       class?: string | undefined;
       children?: JSX.Element;
@@ -56,14 +58,20 @@ const IconButton = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, IconButtonProps<T>>,
 ) => {
   const others = omit(
-    props as IconButtonProps,
+    props as ComponentProps<'button'> & IconButtonProps,
     'class',
     'variant',
     'size',
     'icon',
     'loading',
-    'disabled',
     'children',
+    'aria-disabled',
+    'onClick',
+  );
+
+  const handleClick = createLoadingClick(
+    () => props.loading,
+    () => (props as ComponentProps<'button'>).onClick,
   );
 
   return (
@@ -73,8 +81,9 @@ const IconButton = <T extends ValidComponent = 'button'>(
         iconButtonVariants({ variant: props.variant, size: props.size }),
         props.class,
       )}
-      disabled={props.disabled || props.loading}
       aria-busy={props.loading ? 'true' : undefined}
+      aria-disabled={props.loading ? 'true' : props['aria-disabled']}
+      onClick={handleClick}
       {...others}
     >
       <Switch fallback={props.children}>

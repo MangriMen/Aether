@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { isBlocked } from '@/test/dom';
 import { deferredCalls, setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
@@ -27,11 +28,11 @@ describe('SyncPluginsButton', () => {
     const [first, second] = container.querySelectorAll('button');
 
     first!.click();
-    await waitUntil(() => expect(second!.disabled).toBe(true));
+    await waitUntil(() => expect(isBlocked(second)).toBe(true));
     second!.click();
     expect(commands.sync).toHaveBeenCalledOnce();
 
     await calls.answer(0, undefined);
-    await waitUntil(() => expect(second!.disabled).toBe(false));
+    await waitUntil(() => expect(isBlocked(second)).toBe(false));
   });
 });

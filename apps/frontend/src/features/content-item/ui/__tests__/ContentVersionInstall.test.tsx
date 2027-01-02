@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContentContextType, ContentItem } from '@/features/content';
 import type { ContentVersion } from '@/features/content';
 
+import { isBlocked } from '@/test/dom';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
@@ -152,16 +153,21 @@ describe('installing a version', () => {
     const button = () => container.querySelector('button')!;
 
     expect(button().getAttribute('aria-label')).toBe('Install');
-    expect(button().disabled).toBe(false);
+    expect(isBlocked(button())).toBe(false);
+    button().focus();
 
     setIsInstalling(true);
-    await waitUntil(() => expect(button().disabled).toBe(true));
+    await waitUntil(() => expect(isBlocked(button())).toBe(true));
 
     setInstalled('v1');
     setIsInstalling(false);
     await waitUntil(() =>
       expect(button().getAttribute('aria-label')).toBe('Installed'),
     );
-    expect(button().disabled).toBe(true);
+    expect(isBlocked(button())).toBe(true);
+    expect(document.activeElement).toBe(button());
+
+    button().click();
+    expect(installContent).not.toHaveBeenCalled();
   });
 });

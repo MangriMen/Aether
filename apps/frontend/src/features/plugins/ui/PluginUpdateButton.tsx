@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@solidjs/web';
 
-import { createMemo, Show, type Component } from 'solid-js';
+import { createMemo, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui-kit';
@@ -60,41 +60,36 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
     }
   };
 
+  const isUpToDate = () => hasChecked() && !latestTag();
+
+  const isLoading = () => {
+    if (latestTag()) {
+      return isUpdating();
+    }
+
+    return hasChecked() ? checkUpdates.isPending : isChecking();
+  };
+
+  const label = () => {
+    if (latestTag()) {
+      return t('plugins.update');
+    }
+
+    return hasChecked() ? t('plugins.upToDate') : t('plugins.checkUpdates');
+  };
+
+  // One button for the check, its answer and the update, so that the focus stays on it.
   return (
-    <>
-      <Show when={!hasChecked()}>
-        <Button
-          size='sm'
-          onClick={handleCheckUpdates}
-          disabled={isChecking()}
-          loading={isChecking()}
-        >
-          {t('plugins.checkUpdates')}
-        </Button>
-      </Show>
-
-      <Show when={latestTag()}>
-        <Button
-          size='sm'
-          onClick={handleUpdate}
-          disabled={checkUpdates.isPending || isBusy()}
-          loading={isUpdating()}
-        >
-          {t('plugins.update')}
-        </Button>
-      </Show>
-
-      <Show when={hasChecked() && !latestTag()}>
-        <Button
-          size='sm'
-          variant='ghost'
-          onClick={handleCheckUpdates}
-          disabled={checkUpdates.isPending}
-          loading={checkUpdates.isPending}
-        >
-          {t('plugins.upToDate')}
-        </Button>
-      </Show>
-    </>
+    <Button
+      size='sm'
+      variant={isUpToDate() ? 'ghost' : 'default'}
+      onClick={() => (latestTag() ? handleUpdate() : handleCheckUpdates())}
+      disabled={
+        !!latestTag() && (checkUpdates.isPending || (isBusy() && !isUpdating()))
+      }
+      loading={isLoading()}
+    >
+      {label()}
+    </Button>
   );
 };

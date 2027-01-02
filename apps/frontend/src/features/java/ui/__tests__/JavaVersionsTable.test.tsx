@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type * as Ipc from '@/platform/ipc';
 
 import { deferred } from '@/test/deferred';
-import { group } from '@/test/dom';
+import { group, isBlocked } from '@/test/dom';
 import {
   alert,
   deferredCalls,
@@ -114,16 +114,18 @@ describe('JavaVersionsTable', () => {
     await waitUntil(() => expect(alert(container)).not.toBeNull());
 
     retryButton(container).click();
-    await waitUntil(() => expect(retryButton(container).disabled).toBe(true));
+    await waitUntil(() => expect(isBlocked(retryButton(container))).toBe(true));
     retryButton(container).click();
     flush();
     expect(list).toHaveBeenCalledTimes(2);
 
     await fail(1);
-    await waitUntil(() => expect(retryButton(container).disabled).toBe(false));
+    await waitUntil(() =>
+      expect(isBlocked(retryButton(container))).toBe(false),
+    );
 
     retryButton(container).click();
-    await waitUntil(() => expect(retryButton(container).disabled).toBe(true));
+    await waitUntil(() => expect(isBlocked(retryButton(container))).toBe(true));
     await answer(2, LIST);
     await showsRows(container, ROWS);
 
