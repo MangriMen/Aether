@@ -491,6 +491,7 @@ impl Updater for RecordingUpdater {
         &self,
         _: &InstanceId,
     ) -> Result<OptionalPackFiles, InstanceError> {
+        users_update();
         Ok(optional_files())
     }
 

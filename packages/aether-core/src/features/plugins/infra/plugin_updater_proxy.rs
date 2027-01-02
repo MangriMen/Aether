@@ -143,6 +143,7 @@ fn may_have_changed_files(err: &PluginError) -> bool {
 mod tests {
     use std::{sync::mpsc, time::Duration};
 
+    use aether_core_plugin_api::v0::wire;
     use extism::{Manifest, PluginBuilder, Wasm};
 
     use super::*;
@@ -154,7 +155,7 @@ mod tests {
     };
     use crate::features::plugins::{
         CommandApprovalRefusal,
-        test_support::{calling_plugin, updater_of},
+        test_support::{answering_plugin, calling_plugin, one_optional_file, updater_of},
     };
 
     fn failing_updater(message: &str) -> PluginUpdaterProxy {
@@ -208,6 +209,38 @@ mod tests {
             .build()
             .unwrap();
         updater_of(PluginHandle::new(ExtismPluginInstance::new(plugin, id)))
+    }
+
+    #[tokio::test]
+    async fn should_ask_for_the_optional_files_and_pass_the_choice_on_when_updating() {
+        let id = PluginId::from_static("packwiz");
+        let (plugin, calls) = answering_plugin(&id, wire::encode(&one_optional_file()).unwrap());
+        let updater = updater_of(plugin);
+        let choice = OptionalFilesChoice::from([("map".to_owned(), false)]);
+
+        let listed = updater.list_optional_files(&pack()).await.unwrap();
+        updater
+            .update(&instance(), game(), Some(choice.clone()))
+            .await
+            .unwrap();
+
+        assert_eq!(listed.files[0].id, "map");
+        let calls = calls.lock().unwrap();
+        let [(list, asked), (update, input)] = &calls[..] else {
+            panic!("{calls:?}");
+        };
+        assert_eq!(
+            (list.as_str(), update.as_str()),
+            ("list_optional_files", "update")
+        );
+        assert_eq!(
+            wire::decode::<ListOptionalFilesParamsDto>(asked).unwrap(),
+            ListOptionalFilesParamsDto::Instance {
+                instance_id: "pack".to_owned(),
+            }
+        );
+        let params: UpdateInstanceParamsDto = wire::decode(input).unwrap();
+        assert_eq!(params.optional_files, Some(choice));
     }
 
     /// The mods are in by then, and may be for another game.

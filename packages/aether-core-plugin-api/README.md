@@ -322,6 +322,22 @@ instance is held while the user thinks:
 2. The import or the update gets the choice in `optionalFiles`, a map from the `id` of a file to
    whether the user takes it.
 
+The answer is `{game?, files}`, where each file is `{id, name, description?, defaultEnabled,
+selected?, isNew}`:
+
+* **`id`** must stay the same in every version of the pack, as the choice is kept under it. At most
+  512 bytes; a file with a longer or blank id, or one listed already, is left out.
+* **`name`** is cut to 256 characters, **`description`** to 2000. At most 1000 files are taken.
+* **`defaultEnabled`** is whether the pack takes the file unless the user changes that,
+  **`selected`** what they chose before.
+* **`isNew`** is for a file the instance has not had to choose yet: an update asks the user only
+  when there is one. In a pack that is not imported every file is new.
+* **`game`** is the game this version of the pack is for. The choice is applied by an update, so the
+  user is warned when that also moves the instance to another Minecraft.
+
+A pack whose content provider resolves install plans is updated by the plan, all of it: an updater
+with the same capability id is not called for it, so give that one no `listOptionalFiles`.
+
 Without `optionalFiles` the user was not asked. Then, and for every file the map does not name,
 keep what was chosen before, and take a new file as the pack has it (`defaultEnabled`). The pack
 may have changed between the two calls, so the map may also name files that are gone: ignore them.

@@ -3,7 +3,7 @@ use aether_core_plugin_api::v0::{ListOptionalFilesParamsDto, OptionalPackFilesDt
 use crate::features::{
     instance::{InstanceError, OptionalPackFiles},
     plugins::{
-        PluginCallError, PluginError, PluginHandle,
+        PluginError, PluginHandle,
         infra::{
             extism::{Wire, models::PluginInstanceExt},
             refusal::refusal,
@@ -26,20 +26,10 @@ pub(super) async fn list_optional_files(
     let function = handler.to_owned();
     let called = plugin
         .run(handler, move |plugin| {
-            plugin
-                .supports(&function)
-                .then(|| plugin.call::<_, Wire<OptionalPackFilesDto>>(&function, Wire(params)))
+            plugin.call::<_, Wire<OptionalPackFilesDto>>(&function, Wire(params))
         })
         .await
-        .and_then(|answer| {
-            answer.unwrap_or_else(|| {
-                Err(PluginError::FunctionCallFailed {
-                    function_name: handler.to_owned(),
-                    plugin_id: plugin.id().clone(),
-                    error: PluginCallError::MissingFunction,
-                })
-            })
-        });
+        .flatten();
 
     match called {
         Ok(Wire(files)) => Ok(files.into()),
@@ -65,7 +55,10 @@ mod tests {
     use super::*;
     use crate::features::{
         instance::PluginId,
-        plugins::infra::refusal::failing_plugin::{HOST_REFUSED, NOT_FOUND, failing},
+        plugins::{
+            PluginCallError,
+            infra::refusal::failing_plugin::{HOST_REFUSED, NOT_FOUND, failing},
+        },
     };
 
     /// The answer of a plugin that exports only `list`, and fails there with `message`.
@@ -114,6 +107,27 @@ mod tests {
             call_error(&missing),
             PluginCallError::MissingFunction
         ));
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn should_tell_that_the_plugin_is_not_running_when_it_has_been_stopped() {
+        let plugin = failing(&PluginId::from_static("packwiz"), &["list"], NOT_FOUND);
+        plugin.retire(|_| ()).await.unwrap();
+
+        let err = list_optional_files(
+            &plugin,
+            Some("list"),
+            ListOptionalFilesParamsDto::Instance {
+                instance_id: "pack".to_owned(),
+            },
+        )
+        .await
+        .unwrap_err();
+
+        assert!(
+            matches!(&err, InstanceError::PluginNotRunning { plugin_id } if plugin_id == "packwiz"),
+            "{err:?}"
+        );
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

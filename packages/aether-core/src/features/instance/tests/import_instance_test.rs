@@ -15,8 +15,9 @@ use crate::{
         instance::{
             CapabilityMetadata, ImportInstance, ImportInstanceUseCase, ImportOutcome, Importer,
             ImporterCapabilityMetadata, Instance, InstanceBuilder, InstanceError, InstanceId,
-            InstanceInstallStage, InstanceStorage, OptionalFilesChoice, OptionalPackFiles,
-            PackInfo, PendingPack, StorageError,
+            InstanceInstallStage, InstanceStorage, ListOptionalPackFilesUseCase,
+            ListOptionalPackFilesUseCasePort, OptionalFilesChoice, OptionalPackFiles, PackInfo,
+            PendingPack, StorageError,
         },
         minecraft::ModLoader,
         plugins::UserAction,
@@ -113,6 +114,13 @@ impl InstanceStorage for MemStorage {
     }
 }
 
+const PATH: &str = "pack.toml";
+
+/// What the user chose, in every import of these tests.
+fn choice() -> OptionalFilesChoice {
+    OptionalFilesChoice::from([("mods/map.pw.toml".to_owned(), false)])
+}
+
 /// An importer that has created `created` for packs, and fails after that or does not.
 struct PackImporter {
     plugin: PluginId,
@@ -127,13 +135,22 @@ impl Importer for PackImporter {
         &self.metadata
     }
 
-    async fn list_optional_files(&self, _: &str) -> Result<OptionalPackFiles, InstanceError> {
-        unimplemented!()
+    async fn list_optional_files(&self, path: &str) -> Result<OptionalPackFiles, InstanceError> {
+        let action = UserAction::current().expect("the user asks for the list");
+        assert!(action.is_for(&self.plugin));
+        assert_eq!(path, PATH);
+        Ok(OptionalPackFiles::default())
     }
 
-    async fn import(&self, _: &str, _: Option<OptionalFilesChoice>) -> ImportOutcome {
+    async fn import(
+        &self,
+        path: &str,
+        optional_files: Option<OptionalFilesChoice>,
+    ) -> ImportOutcome {
         let action = UserAction::current().expect("the import is the user's");
         assert!(action.is_for(&self.plugin));
+        assert_eq!(path, PATH);
+        assert_eq!(optional_files, Some(choice()));
         ImportOutcome {
             pack_instances: self.created.clone(),
             result: if self.fails {
@@ -156,6 +173,22 @@ pub(super) async fn import_by(
     created: &[&str],
     fails: bool,
 ) -> Result<(), InstanceError> {
+    ImportInstanceUseCase::new(importers_of(plugin, created, fails).await, storage)
+        .execute(ImportInstance {
+            plugin_id: PluginId::from_static(plugin),
+            importer_id: CapabilityId::from_static(IMPORTER),
+            path: PATH.into(),
+            optional_files: Some(choice()),
+        })
+        .await
+}
+
+/// The importer `plugin` offers, which creates the instances `created`.
+async fn importers_of(
+    plugin: &'static str,
+    created: &[&str],
+    fails: bool,
+) -> Arc<MemoryCapabilityRegistry<Arc<dyn Importer>>> {
     let registry = Arc::new(MemoryCapabilityRegistry::<Arc<dyn Importer>>::default());
     registry
         .add(
@@ -183,15 +216,27 @@ pub(super) async fn import_by(
         )
         .await
         .unwrap();
+    registry
+}
 
-    ImportInstanceUseCase::new(registry, storage)
-        .execute(ImportInstance {
-            plugin_id: PluginId::from_static(plugin),
-            importer_id: CapabilityId::from_static(IMPORTER),
-            path: "pack.toml".into(),
-            optional_files: None,
-        })
-        .await
+/// The importer checks that the user is taken to ask for it: a command they denied before is put
+/// to them again, as by the import that follows.
+#[tokio::test]
+async fn should_ask_the_importer_for_the_optional_files_when_the_user_imports() {
+    let files = ListOptionalPackFilesUseCase::new(
+        Arc::new(MemStorage::default()),
+        importers_of(PLUGIN, &[], false).await,
+        Arc::new(MemoryCapabilityRegistry::default()),
+        Arc::new(MemoryCapabilityRegistry::default()),
+    )
+    .of_source(
+        PluginId::from_static(PLUGIN),
+        CapabilityId::from_static(IMPORTER),
+        PATH.to_owned(),
+    )
+    .await;
+
+    assert_eq!(files.unwrap(), OptionalPackFiles::default());
 }
 
 /// The importer's call is over: the pack is in, and its instance can be launched.

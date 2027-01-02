@@ -16,7 +16,7 @@ pub struct PluginImportInstanceDto {
     /// What the user chose of the optional files `listOptionalFiles` named, by their ids: `true`
     /// to take the file. One that is not here goes by its `defaultEnabled`. Absent — the user was
     /// not asked.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optional_files: Option<HashMap<String, bool>>,
 }
 
@@ -112,7 +112,7 @@ pub struct UpdateInstanceParamsDto {
     /// What the user chose of the optional files `listOptionalFiles` named, by their ids: `true`
     /// to take the file. One that is not here stays as chosen before, or goes by its
     /// `defaultEnabled` when it never was. Absent — the user was not asked.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub optional_files: Option<HashMap<String, bool>>,
 }
 

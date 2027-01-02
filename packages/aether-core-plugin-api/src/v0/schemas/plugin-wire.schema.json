@@ -3300,8 +3300,7 @@
           ],
           "additionalProperties": {
             "type": "boolean"
-          },
-          "default": null
+          }
         },
         "source": {
           "$ref": "#/$defs/ImportSourceDto"
@@ -3690,8 +3689,7 @@
           ],
           "additionalProperties": {
             "type": "boolean"
-          },
-          "default": null
+          }
         }
       },
       "required": [

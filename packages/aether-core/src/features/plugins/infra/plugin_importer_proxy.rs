@@ -160,6 +160,7 @@ impl Importer for PluginImporterProxy {
 
 #[cfg(test)]
 mod tests {
+    use aether_core_plugin_api::v0::wire;
     use extism::{Function, Manifest, PluginBuilder, UserData, Wasm};
 
     use super::*;
@@ -172,6 +173,7 @@ mod tests {
             pack_instances::{is_deploying_packs, record_pack_instance},
             refusal::failing_plugin::{COMMAND_DENIED, HOST_REFUSED, NOT_FOUND, failing},
         },
+        plugins::test_support::{answering_plugin, one_optional_file},
     };
 
     #[rstest::rstest]
@@ -296,6 +298,37 @@ mod tests {
         assert!(!is_url("C://packs//pack.toml"));
         assert!(!is_url("/mnt/c/pack.toml"));
         assert!(!is_url("pack.toml"));
+    }
+
+    #[tokio::test]
+    async fn should_ask_for_the_optional_files_and_pass_the_choice_on_when_importing() {
+        let id = PluginId::from_static("packwiz");
+        let (plugin, calls) = answering_plugin(&id, wire::encode(&one_optional_file()).unwrap());
+        let mut proxy = importer_of(plugin);
+        proxy.capability.list_optional_files = Some("list".into());
+        let choice = OptionalFilesChoice::from([("map".to_owned(), false)]);
+
+        let listed = proxy.list_optional_files("pack.toml").await.unwrap();
+        let outcome = proxy.import("pack.toml", Some(choice.clone())).await;
+
+        assert_eq!(listed.files[0].id, "map");
+        outcome.result.unwrap();
+        let calls = calls.lock().unwrap();
+        let [(list, asked), (import, imported)] = &calls[..] else {
+            panic!("{calls:?}");
+        };
+        assert_eq!((list.as_str(), import.as_str()), ("list", "import"));
+        let source = import_source("pack.toml").unwrap();
+        assert_eq!(
+            wire::decode::<ListOptionalFilesParamsDto>(asked).unwrap(),
+            ListOptionalFilesParamsDto::Source {
+                importer_id: "packwiz".to_owned(),
+                source: source.clone(),
+            }
+        );
+        let imported: PluginImportInstanceDto = wire::decode(imported).unwrap();
+        assert_eq!(imported.source, source);
+        assert_eq!(imported.optional_files, Some(choice));
     }
 
     /// The instance the plugin creates in its host function comes back from the import: the
