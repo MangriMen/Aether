@@ -27,11 +27,7 @@ export const InstanceSelectMark: Component<InstanceSelectMarkProps> = (
   const selection = useCardSelection();
 
   return (
-    <Show
-      when={
-        selection.isEnabled() && (selection.isMode() || !selection.isFrozen())
-      }
-    >
+    <Show when={selection.canMark()}>
       <div
         data-select-mark=''
         aria-hidden='true'

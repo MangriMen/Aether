@@ -61,10 +61,8 @@ export const RemovalList: Component<{ plan: RemovalPlan }> = (props) => {
               <Row
                 name={item.name}
                 note={[
-                  !item.isBroken && item.isPinned
-                    ? t('home.selection.pinned')
-                    : undefined,
-                  !item.isBroken && item.isInstalling
+                  item.isPinned ? t('home.selection.pinned') : undefined,
+                  item.isInstalling
                     ? t('home.selection.installing')
                     : undefined,
                 ]
@@ -81,18 +79,12 @@ export const RemovalList: Component<{ plan: RemovalPlan }> = (props) => {
             {(item) => (
               <Row
                 name={item.name}
-                details={
-                  item.isBroken
-                    ? [
-                        getBrokenMessage(item.reason, t),
-                        item.hasFolder
-                          ? undefined
-                          : t('home.selection.recordOnly'),
-                      ]
-                        .filter(Boolean)
-                        .join(' ')
-                    : undefined
-                }
+                details={[
+                  getBrokenMessage(item.reason, t),
+                  item.hasFolder ? undefined : t('home.selection.recordOnly'),
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
               />
             )}
           </For>

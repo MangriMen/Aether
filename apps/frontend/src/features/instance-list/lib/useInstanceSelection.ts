@@ -146,6 +146,8 @@ export const useInstanceSelection = (
     selectableCount: () => selectable().length,
     canSelectMore: () => !selectable().every(isSelected),
     isFrozen,
+    /** Whether the marks are to be seen: while frozen, only those of a selection. */
+    canMark: () => isEnabled() && (isMode() || !isFrozen()),
     selectAll: () => {
       if (!isFrozen()) {
         setSelected((was) => addInstances(was, selectable()));

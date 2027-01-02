@@ -15,6 +15,7 @@ import type { InstanceSelection } from './useInstanceSelection';
 
 import { focusPlace } from '../model/focusPlace';
 import { getPlacesAround, type SelectionPlace } from '../model/selection';
+import { SELECT_PLACE_ATTRIBUTE } from '../model/selectionContext';
 
 /**
  * The removal of the selected instances: the question, and where the focus goes while they are
@@ -44,7 +45,9 @@ export const useSelectionRemoval = (options: {
     const search = options.search();
     // With only a few instances left there is no search, and with none there is no card.
     const other =
-      options.page()?.querySelector<HTMLElement>('[data-select-place]') ??
+      options
+        .page()
+        ?.querySelector<HTMLElement>(`[${SELECT_PLACE_ATTRIBUTE}]`) ??
       options.page()?.querySelector<HTMLElement>('button:not([disabled])') ??
       undefined;
 
@@ -76,8 +79,7 @@ export const useSelectionRemoval = (options: {
     }
 
     const asked = planRemoval(options.selection.visible(), {
-      getBlock: (id) =>
-        queue.isPending(id) ? 'removing' : getRemovalBlock(get(id)),
+      getBlock: (id) => getRemovalBlock(get(id)),
       pinnedId: options.pinnedId(),
       lastId: options.heroId(),
     });
