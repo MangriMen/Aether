@@ -1,43 +1,17 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
+import type { Component } from 'solid-js';
 
-import { Dynamic } from '@solidjs/web';
-import { For, type Component } from 'solid-js';
+import { Dialog, DialogContent } from '@/shared/ui-kit';
 
-import { useTranslation } from '@/shared/i18n';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  Separator,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/shared/ui-kit';
+import type { CreateInstanceExits } from '../model/tabs';
 
-import type {
-  CreateInstanceExits,
-  TabContentProps,
-  TabKey,
-} from '../model/tabs';
-
-import { TAB_VALUES, TABS } from '../model/tabs';
-import { CreateCustomInstance } from './CreateCustomInstance';
-import { ImportInstance } from './ImportInstance';
-
-const TAB_CONTENTS: Record<TabKey, Component<TabContentProps>> = {
-  [TABS.Custom]: CreateCustomInstance,
-  [TABS.Import]: ImportInstance,
-};
+import { CreateInstanceDialogBody } from './CreateInstanceDialogBody';
 
 export type CreateInstanceDialogProps = DialogRootProps & CreateInstanceExits;
 
 export const CreateInstanceDialog: Component<CreateInstanceDialogProps> = (
   props,
 ) => {
-  const [{ t }] = useTranslation();
-
   // Plain: read by a submit that waits, where a signal write would be held.
   let isDismissed = false;
 
@@ -61,44 +35,21 @@ export const CreateInstanceDialog: Component<CreateInstanceDialogProps> = (
 
   return (
     <Dialog {...props} onOpenChange={handleOpenChange}>
-      <DialogContent class='max-w-180' onOpenAutoFocus={focusName}>
-        <Tabs defaultValue={TABS.Custom}>
-          {/* One row with the title: the form has to fit into the lowest window. */}
-          <DialogHeader class='gap-4 pr-8 flex-row items-center justify-between space-y-0'>
-            <DialogTitle>{t('createInstance.title')}</DialogTitle>
-            <TabsList>
-              <For each={TAB_VALUES}>
-                {(tabValue) => (
-                  <TabsTrigger value={tabValue}>
-                    {t(`createInstance.${tabValue}`)}
-                  </TabsTrigger>
-                )}
-              </For>
-            </TabsList>
-          </DialogHeader>
-          <Separator class='mt-2' />
-          <div class='animate-tab-content-wrapper'>
-            <For each={TAB_VALUES}>
-              {(tabValue) => (
-                <TabsContent
-                  forceMount
-                  class='animate-tab-content flex flex-col'
-                  value={tabValue}
-                  tabindex={-1}
-                >
-                  <Dynamic
-                    class='grow'
-                    component={TAB_CONTENTS[tabValue]}
-                    onOpenChange={handleOpenChange}
-                    isDismissed={() => isDismissed}
-                    onOpenPlugins={props.onOpenPlugins}
-                    onOpenModpacks={props.onOpenModpacks}
-                  />
-                </TabsContent>
-              )}
-            </For>
-          </div>
-        </Tabs>
+      {/* Two columns, edge to edge; only the right one scrolls. */}
+      <DialogContent
+        class='
+          max-w-180 gap-0 p-0 grid-cols-[11.5rem_minmax(0,1fr)]
+          [@media(min-height:600px)]:grid-cols-[13.5rem_minmax(0,1fr)]
+          grid-rows-[minmax(0,1fr)] overflow-hidden
+        '
+        onOpenAutoFocus={focusName}
+      >
+        <CreateInstanceDialogBody
+          onOpenChange={handleOpenChange}
+          isDismissed={() => isDismissed}
+          onOpenPlugins={props.onOpenPlugins}
+          onOpenModpacks={props.onOpenModpacks}
+        />
       </DialogContent>
     </Dialog>
   );

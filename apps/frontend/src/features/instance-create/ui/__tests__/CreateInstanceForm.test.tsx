@@ -6,6 +6,7 @@ import type { NewInstance } from '@/features/instance';
 import type { ModLoader, Version } from '@/features/minecraft';
 import type * as Ipc from '@/platform/ipc';
 
+import { getWorldColor } from '@/features/world';
 import { fakeLayout, restoreLayout } from '@/test/fakeLayout';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
@@ -147,6 +148,7 @@ describe('CreateInstanceForm', () => {
       name: 'My pack',
       gameVersion: '1.21',
       modLoader: 'vanilla',
+      cubeSeed: expect.any(Number),
     });
     expect(instance.create).not.toHaveBeenCalled();
     queryTest.expectNothingLeaked();
@@ -425,5 +427,75 @@ describe('CreateInstanceForm picture', () => {
     expect(picture(container)).toBeUndefined();
     expect(container.querySelector('[role="alert"]')).toBeNull();
     expect(await submitted(container)).toHaveProperty('iconPath', undefined);
+  });
+});
+
+// Without WebGL, as in jsdom, the color is what shows of a cube.
+const cubeColor = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>('[data-world-fallback]')?.style
+    .backgroundColor;
+
+const rollButton = (container: HTMLElement) =>
+  container.querySelector<HTMLButtonElement>(
+    'button[aria-label="Another cube"]',
+  );
+
+const colorOf = (seed: number) => {
+  const probe = document.createElement('div');
+  probe.style.backgroundColor = getWorldColor(seed);
+  return probe.style.backgroundColor;
+};
+
+describe('CreateInstanceForm cube', () => {
+  it('should_change_the_color_when_a_cube_is_rolled', () => {
+    const container = mount();
+
+    for (let roll = 0; roll < 40; roll++) {
+      const before = cubeColor(container);
+
+      rollButton(container)!.click();
+      flush();
+
+      expect(cubeColor(container)).not.toBe(before);
+    }
+  });
+
+  it('should_send_the_shown_cube_when_the_instance_is_created', async () => {
+    const container = mount();
+
+    rollButton(container)!.click();
+    flush();
+    const shown = cubeColor(container);
+    const { cubeSeed } = await submitted(container);
+
+    expect(colorOf(cubeSeed!)).toBe(shown);
+  });
+
+  it('should_keep_the_cube_when_the_name_and_the_loader_change', async () => {
+    const container = mount();
+    const first = (await submitted(container)).cubeSeed;
+
+    typeName(container, 'Another name');
+    click(container, 'Forge');
+
+    expect(await submitted(container)).toHaveProperty('cubeSeed', first);
+  });
+
+  it('should_hide_the_cube_button_and_keep_the_cube_when_a_picture_is_picked', async () => {
+    commands.previewIcon.mockResolvedValue('asset://preview');
+    const container = mount();
+    const before = cubeColor(container);
+
+    await pick(container, '/pictures/a.png');
+    await waitUntil(() => expect(picture(container)).toBe('asset://preview'));
+
+    expect(rollButton(container)).toBeNull();
+    const { cubeSeed } = await submitted(container);
+    expect(colorOf(cubeSeed!)).toBe(before);
+
+    click(container, 'Remove picture');
+
+    expect(cubeColor(container)).toBe(before);
+    expect(rollButton(container)).not.toBeNull();
   });
 });

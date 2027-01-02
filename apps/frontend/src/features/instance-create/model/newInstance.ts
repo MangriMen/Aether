@@ -27,10 +27,13 @@ export const buildNewInstance = (choice: {
   gameVersion: string;
   loaderVersion: string;
   iconPath: string | undefined;
+  /** Of the cube that was shown: the instance keeps it. */
+  cubeSeed: number;
 }): NewInstance => ({
   name: choice.name.trim() || choice.defaultName,
   gameVersion: choice.gameVersion,
   modLoader: choice.loader,
   loaderVersion: getRequestedLoaderVersion(choice.loader, choice.loaderVersion),
   iconPath: choice.iconPath,
+  cubeSeed: choice.cubeSeed,
 });

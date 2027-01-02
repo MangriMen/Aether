@@ -9,8 +9,8 @@ export type NewInstanceFlight = {
   name: string;
   /** Starts the creation; answers whether it went well. */
   create: () => Promise<boolean>;
-  /** The form of the dialog, which shows the picture that flies. */
-  form: () => HTMLFormElement | null | undefined;
+  /** What flies, as the dialog shows it. */
+  picture: () => HTMLElement | undefined;
   close: () => void;
 };
 
@@ -22,7 +22,7 @@ export type NewInstanceFlight = {
 export const useNewInstanceFlight = () => {
   const waitForCard = useNewInstanceCard();
 
-  return async ({ fly, name, create, form, close }: NewInstanceFlight) => {
+  return async ({ fly, name, create, picture, close }: NewInstanceFlight) => {
     const card = waitForCard(name);
     const created = create();
     // A refusal closes at once; an install over before the card is drawn still waits for it.
@@ -30,9 +30,7 @@ export const useNewInstanceFlight = () => {
       card,
       created.then((isCreated) => (isCreated ? card : undefined)),
     ]);
-    const source = form()?.querySelector<HTMLElement>(
-      '[data-flight="picture"]',
-    );
+    const source = picture();
 
     // The list draws the new card.
     flush();

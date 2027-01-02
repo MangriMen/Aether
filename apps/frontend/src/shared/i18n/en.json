@@ -774,6 +774,8 @@
   },
   "createInstance": {
     "custom": "From scratch",
+    "fromFile": "Instance from a file",
+    "fromFileHint": "The name and version are taken from it",
     "gameVersionPlaceholder": "Select game version",
     "import": "Import",
     "importPathFile": "https://… or a path to a file",
@@ -788,6 +790,7 @@
     "noImportConfigs": "No import options.\nPlugins add them.",
     "noMods": "No mods",
     "openPlugins": "Open plugins",
+    "otherCube": "Another cube",
     "ownPicture": "Own picture",
     "removePicture": "Remove picture",
     "renameLater": "You can rename it later",

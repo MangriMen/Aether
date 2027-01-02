@@ -2,76 +2,109 @@ import type { Component } from 'solid-js';
 
 import IconMdiClose from '~icons/mdi/close';
 import IconMdiImageOutline from '~icons/mdi/image-outline';
+import IconMdiRefresh from '~icons/mdi/refresh';
 import { Show } from 'solid-js';
 
 import { InstanceIconDropdownButton } from '@/features/instance';
+import { getWorldColor, WorldCube } from '@/features/world';
 import { useTranslation } from '@/shared/i18n';
-import { Button } from '@/shared/ui-kit';
+import { Button, CombinedTooltip, IconButton } from '@/shared/ui-kit';
+
+import type { InstanceDraft } from '../lib/createInstanceDraft';
+
+import { PLAIN_CUBE_SEED } from '../model/plainCube';
+import { CreatePanel } from './CreatePanel';
 
 export type CreateInstancePreviewProps = {
-  name: string;
-  subtitle: string;
-  iconUrl: string | undefined;
-  onPickIcon: () => void;
-  onRemoveIcon: () => void;
+  draft: InstanceDraft;
+  /** The size of the picture. */
+  pictureClass: string;
+  class?: string;
 };
 
-/** What the instance will look like, and the choice of its own picture. */
+/** What the instance will look like: its cube, or the own picture chosen for it. */
 export const CreateInstancePreview: Component<CreateInstancePreviewProps> = (
   props,
 ) => {
   const [{ t }] = useTranslation();
 
+  // The cube that flies to the new card is the one that was sent.
+  const isSending = () => props.draft.form.isSubmitting;
+
+  // The colors of an own picture are not read: the panel is grey under it.
+  const color = () =>
+    getWorldColor(
+      props.draft.icon.url() ? PLAIN_CUBE_SEED : props.draft.cubeSeed(),
+    );
+
   return (
-    // Tighter in a low window: the picture must not make the form taller than its fields do.
-    <div
-      class='
-        gap-2 [@media(min-height:600px)]:gap-3 rounded-lg bg-surface p-2 [@media(min-height:600px)]:p-3
-        flex min-w-0 flex-col items-center border
-      '
+    <CreatePanel
+      class={props.class}
+      color={color()}
+      title={props.draft.name.shownName()}
+      subtitle={props.draft.name.subtitle()}
+      actions={
+        <>
+          <Show
+            when={props.draft.icon.url()}
+            fallback={
+              <Button
+                variant='ghost'
+                size='sm'
+                leadingIcon={IconMdiImageOutline}
+                disabled={isSending()}
+                onClick={() => props.draft.icon.pick()}
+              >
+                {t('createInstance.ownPicture')}
+              </Button>
+            }
+          >
+            <Button
+              variant='ghost'
+              size='sm'
+              leadingIcon={IconMdiClose}
+              disabled={isSending()}
+              onClick={() => props.draft.icon.remove()}
+            >
+              {t('createInstance.removePicture')}
+            </Button>
+          </Show>
+          <Show when={!props.draft.icon.url()}>
+            <CombinedTooltip
+              label={t('createInstance.otherCube')}
+              aria-label={t('createInstance.otherCube')}
+              as={IconButton}
+              variant='ghost'
+              icon={IconMdiRefresh}
+              disabled={isSending()}
+              onClick={() => props.draft.rollCube()}
+            />
+          </Show>
+        </>
+      }
     >
       {/* Flies to the card of the new instance. */}
-      <div data-flight='picture'>
-        <InstanceIconDropdownButton
-          src={props.iconUrl}
-          iconClass='size-16 [@media(min-height:600px)]:size-24'
-          onSelectIcon={props.onPickIcon}
-          onRemoveIcon={props.onRemoveIcon}
-        />
-      </div>
-      <div class='w-full text-center'>
-        <p
-          class='
-            instance-name line-clamp-2 [@media(min-height:600px)]:line-clamp-3 text-lg
-            wrap-anywhere
-          '
+      <div data-flight='picture' ref={props.draft.setPicture}>
+        <Show
+          when={props.draft.icon.url()}
+          fallback={
+            <WorldCube
+              class={props.pictureClass}
+              seed={props.draft.cubeSeed()}
+              state='ready'
+              secondsPlayed={0}
+              progress={null}
+            />
+          }
         >
-          {props.name}
-        </p>
-        <p class='text-sm mt-1 text-muted-foreground'>{props.subtitle}</p>
+          <InstanceIconDropdownButton
+            src={props.draft.icon.url()}
+            iconClass={props.pictureClass}
+            onSelectIcon={() => props.draft.icon.pick()}
+            onRemoveIcon={() => props.draft.icon.remove()}
+          />
+        </Show>
       </div>
-      <Show
-        when={props.iconUrl}
-        fallback={
-          <Button
-            variant='ghost'
-            size='sm'
-            leadingIcon={IconMdiImageOutline}
-            onClick={() => props.onPickIcon()}
-          >
-            {t('createInstance.ownPicture')}
-          </Button>
-        }
-      >
-        <Button
-          variant='ghost'
-          size='sm'
-          leadingIcon={IconMdiClose}
-          onClick={() => props.onRemoveIcon()}
-        >
-          {t('createInstance.removePicture')}
-        </Button>
-      </Show>
-    </div>
+    </CreatePanel>
   );
 };
