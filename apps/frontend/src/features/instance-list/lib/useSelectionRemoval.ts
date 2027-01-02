@@ -42,17 +42,18 @@ export const useSelectionRemoval = (options: {
 
   const focusAfter = () => {
     const search = options.search();
+    // With only a few instances left there is no search, and with none there is no card.
+    const other =
+      options.page()?.querySelector<HTMLElement>('[data-select-place]') ??
+      options.page()?.querySelector<HTMLElement>('button:not([disabled])') ??
+      undefined;
 
     focusPlace(
       options.page(),
       neighbours
         .filter(({ instance }) => !wasInstanceRemoved(instance.id))
         .map(({ place }) => place),
-      // With only a few instances left there is no search.
-      search?.isConnected
-        ? search
-        : (options.page()?.querySelector<HTMLElement>('[data-select-place]') ??
-            undefined),
+      search?.isConnected ? search : other,
     );
   };
 
