@@ -1,6 +1,6 @@
 import { useLocation } from '@solidjs/router';
 import IconMdiLoading from '~icons/mdi/loading';
-import { createEffect, Show, type Component } from 'solid-js';
+import { createEffect, Show, untrack, type Component } from 'solid-js';
 
 import { useTranslation } from '@/shared/i18n';
 import { createDelayedFlag } from '@/shared/utils';
@@ -16,9 +16,12 @@ export const DelayedPageFallback: Component = () => {
   if (import.meta.env.DEV) {
     createEffect(isShown, (shown) => {
       if (shown) {
+        // Read once, as the wait is reported.
+        const pathname = untrack(() => location.pathname);
+
         // oxlint-disable-next-line no-console
         console.warn(
-          `[page boundary] ${location.pathname} waited over ${PAGE_FALLBACK_DELAY_MS} ms on pending data`,
+          `[page boundary] ${pathname} waited over ${PAGE_FALLBACK_DELAY_MS} ms on pending data`,
         );
       }
     });

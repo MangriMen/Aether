@@ -28,7 +28,7 @@ export const PluginAccessList: Component<PluginAccessListProps> = (props) => (
                 </>
               )}
             </Show>
-            <Show when={entry.mode}>{(mode) => ` (${mode()})`}</Show>
+            <Show when={entry.mode}>{(mode) => <> ({mode()})</>}</Show>
           </li>
         )}
       </For>
