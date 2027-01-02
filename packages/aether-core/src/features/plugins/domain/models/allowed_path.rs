@@ -10,21 +10,24 @@ use crate::features::{instance::PluginId, settings::LocationInfo};
 /// Where a plugin sees its own cache directory.
 pub(crate) const PLUGIN_CACHE_MOUNT: &str = "/cache";
 
-/// Where a plugin sees the instance tree.
+/// What a plugin calls the instance tree.
 pub(crate) const PLUGIN_INSTANCES_MOUNT: &str = "/instances";
 
-/// A directory the core mounts into every plugin's sandbox: the one description of those mounts,
-/// from which the path resolution, the Extism map, the read-only marking and the names a folder
-/// of the user's must stay clear of are all derived.
+/// A directory the core has a name for in every plugin's paths: the one description of those
+/// names, from which the path resolution, the Extism map and the names a folder of the user's
+/// must stay clear of are all derived.
+///
+/// Not every one is mounted ([`Self::is_mounted`]): a plugin may name an instance to the core
+/// without being able to open it.
 ///
 /// A folder of the user's must not take their place or sit over or under them: the core's
-/// guarantees about them (`/instances` read-only, `/cache` the plugin's own) hold only while
-/// nothing else answers for those names.
+/// guarantees about them (`/instances` closed to the sandbox, `/cache` the plugin's own) hold
+/// only while nothing else answers for those names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum CoreMount {
     /// The plugin's own scratch space, read-write.
     Cache,
-    /// The tree of all instances, read-only to the sandbox.
+    /// The tree of all instances: a name only.
     Instances,
 }
 
@@ -52,15 +55,15 @@ impl CoreMount {
         }
     }
 
-    /// Whether the WASM sandbox may only read the mount.
+    /// Whether the WASM sandbox can open the directory itself.
     ///
-    /// Every write into an instance goes through `write_instance_file`, the single checked path,
-    /// which also guards `.metadata`. `/cache` stays read-write: it is the plugin's own scratch
-    /// space.
-    pub(crate) fn is_read_only(self) -> bool {
+    /// An instance holds logs with chat, the server list and worlds, so a plugin gets at its
+    /// files only through the host functions, which check every path. `/instances` is still what
+    /// `instance_get_dir` answers and `run_command` takes.
+    pub(crate) fn is_mounted(self) -> bool {
         match self {
-            Self::Cache => false,
-            Self::Instances => true,
+            Self::Cache => true,
+            Self::Instances => false,
         }
     }
 }
@@ -214,7 +217,7 @@ impl AllowedPath {
     }
 
     /// [`Self::validate`], and the host folder must not overlap any of [`core_folders`]: it
-    /// would replace the core's mount in Extism's map, or sidestep the read-only `/instances`.
+    /// would replace the core's mount in Extism's map, or open the instances to the plugin.
     pub fn validate_against(&self, core_folders: &[PathBuf]) -> Result<(), AllowedPathRejection> {
         self.validate()?;
 

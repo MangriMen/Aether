@@ -354,6 +354,8 @@ export type ManifestErrorDto = { code: "UNSUPPORTED_API" } | { code: "INVALID_SE
 	path: string,
 } } | { code: "UNKNOWN_HOST_FUNCTIONS"; payload: {
 	names: string[],
+} } | { code: "UNKNOWN_PERMISSIONS"; payload: {
+	names: string[],
 } } | { code: "HOST_FUNCTIONS_NOT_DECLARED" } | { code: "INVALID_ID"; payload: {
 	field: string,
 	value: string,

@@ -162,6 +162,14 @@
           "items": {
             "$ref": "#/$defs/PathMapping"
           }
+        },
+        "permissions": {
+          "description": "Extra permissions the plugin asks for, by name. This version of the launcher knows none,\nand a name it does not know keeps the plugin from being enabled.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false

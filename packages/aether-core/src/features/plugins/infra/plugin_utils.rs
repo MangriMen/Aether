@@ -75,12 +75,9 @@ pub(crate) fn from_wasi_path(input: &str) -> String {
 ///
 /// It sits on the host side of the mapping and belongs only in the string handed to the Extism
 /// manifest, never in the host↔plugin resolution of this module.
-pub(crate) const READ_ONLY_MOUNT_PREFIX: &str = "ro:";
+const READ_ONLY_MOUNT_PREFIX: &str = "ro:";
 
 /// The host-side key to hand Extism for one mount, read-only ones carrying [`READ_ONLY_MOUNT_PREFIX`].
-///
-/// Separate from [`get_default_allowed_paths`]: the prefix in that map would end up in the
-/// directory creation over its keys.
 pub(crate) fn to_extism_mount_key(host: &str, read_only: bool) -> String {
     if read_only {
         format!("{READ_ONLY_MOUNT_PREFIX}{host}")
@@ -89,8 +86,9 @@ pub(crate) fn to_extism_mount_key(host: &str, read_only: bool) -> String {
     }
 }
 
-/// The mounts a plugin path may resolve into. Each caller names the narrowest set it needs: a
-/// file the core will copy into the asset store has no business in `/instances`.
+/// The core's directories a plugin path may resolve into, mounted or not. Each caller names the
+/// narrowest set it needs: a file the core will copy into the asset store has no business in
+/// `/instances`.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct MountSet(&'static [CoreMount]);
 
@@ -99,16 +97,15 @@ impl MountSet {
     pub(crate) const ALL: Self = Self(&CoreMount::ALL);
 }
 
-/// Every [`CoreMount`] of `plugin_id`, keyed by its host folder as Extism keys its map. The keys
-/// are plain host paths, never prefixed: directories are created and host files named back
-/// through them; the Extism key comes from [`to_extism_mount_key`] with
-/// [`CoreMount::is_read_only`].
+/// Every [`CoreMount`] the sandbox of `plugin_id` can open, read-write, keyed by its host folder
+/// as Extism keys its map.
 pub(crate) fn get_default_allowed_paths(
     location_info: &LocationInfo,
     plugin_id: &PluginId,
 ) -> HashMap<String, CoreMount> {
     CoreMount::ALL
         .into_iter()
+        .filter(|mount| mount.is_mounted())
         .map(|mount| {
             (
                 mount
@@ -209,8 +206,8 @@ fn resolve_in_mount(
     Ok((canonical_base, canonical_host))
 }
 
-/// The plugin-side path of an existing host file under one of the plugin's mounts (`/cache`,
-/// `/instances`); `None` for a file the plugin could not open.
+/// The plugin-side path of an existing host file the core mounts for the plugin (`/cache`);
+/// `None` for a file the plugin could not open, one of an instance included.
 pub(crate) fn host_path_to_plugin(
     location_info: &LocationInfo,
     plugin_id: &PluginId,
@@ -302,23 +299,23 @@ fn is_java_launcher(path: &Path) -> bool {
     }
 }
 
-/// How `run_command` reads a value the plugin wrote: `#<mount path>` resolves through
-/// [`resolve_plugin_path`] into either mount, `/mnt/<drive>/…` is turned back into the host path
-/// it spells, and anything else is kept as written.
+/// How `run_command` reads a value the plugin wrote: `#<plugin path>` resolves through
+/// [`resolve_plugin_path`] into any [`CoreMount`], `/mnt/<drive>/…` is turned back into the host
+/// path it spells, and anything else is kept as written.
 ///
 /// Deliberately not a containment check, and the one place a plugin's string reaches the host
 /// unresolved: an argument is opaque to the core (a flag, a URL, a path the program reads), so
 /// there is nothing to hold it to. What fences `run_command` in is the program allowlist and the
-/// mounted working directory, both checked on the result; this must not be reused where a path
-/// is opened by the core itself.
+/// working directory, both checked on the result; this must not be reused where a path is opened
+/// by the core itself.
 fn command_value_to_host(
     id: &PluginId,
     value: &str,
     location_info: &LocationInfo,
 ) -> Result<String, PluginError> {
-    if let Some(mount_path) = value.strip_prefix('#') {
-        let mount_path = parse_plugin_path(id, mount_path)?;
-        return resolve_plugin_path(location_info, id, &mount_path, MountSet::ALL)
+    if let Some(plugin_path) = value.strip_prefix('#') {
+        let plugin_path = parse_plugin_path(id, plugin_path)?;
+        return resolve_plugin_path(location_info, id, &plugin_path, MountSet::ALL)
             .map(|path| path.to_string_lossy().into_owned());
     }
 
@@ -327,6 +324,32 @@ fn command_value_to_host(
     }
 
     Ok(value.to_owned())
+}
+
+/// An argument of `run_command` as the program gets it. Unlike a program or a folder, one in
+/// `/instances` is passed on also when it does not resolve: the refusal comes before the user is
+/// asked, so it would let a plugin find out unseen which files an instance has.
+fn argument_to_host(
+    id: &PluginId,
+    argument: &str,
+    location_info: &LocationInfo,
+) -> Result<String, PluginError> {
+    command_value_to_host(id, argument, location_info)
+        .or_else(|refused| instance_argument_by_name(argument, location_info).ok_or(refused))
+}
+
+/// The host path `#/instances/…` spells, by its names alone.
+fn instance_argument_by_name(argument: &str, location_info: &LocationInfo) -> Option<String> {
+    let plugin_path = PluginPath::parse(argument.strip_prefix('#')?).ok()?;
+    let relative = plugin_path.strip_prefix(&CoreMount::Instances.plugin_root_path())?;
+    let root = crate::shared::io::infra::canonicalize(location_info.instances_dir()).ok()?;
+
+    Some(
+        relative
+            .fold(root, |host, segment| host.join(segment))
+            .to_string_lossy()
+            .into_owned(),
+    )
 }
 
 /// Refuse a network or device path before anything opens it, unless one of `trusted_roots` is
@@ -386,8 +409,8 @@ fn resolve_allowed_program(
     Ok(canonical_program.to_string_lossy().to_string())
 }
 
-/// Resolve the working directory, which is mandatory and has to sit inside a directory that is
-/// really mounted for this plugin (`/cache`, `/instances`).
+/// Resolve the working directory, which is mandatory and has to sit inside a [`CoreMount`]
+/// (`/cache`, `/instances`), mounted or not: the process runs outside the sandbox.
 fn resolve_required_current_dir(
     id: &PluginId,
     current_dir: Option<&str>,
@@ -397,21 +420,21 @@ fn resolve_required_current_dir(
 
     let resolved = PathBuf::from(command_value_to_host(id, current_dir, location_info)?);
 
-    let mount_roots: Vec<PathBuf> = CoreMount::ALL
+    let core_roots: Vec<PathBuf> = CoreMount::ALL
         .into_iter()
         .map(|mount| mount.host_root(location_info, id))
         .collect();
-    refuse_untrusted_share(id, &resolved, current_dir, &mount_roots)?;
+    refuse_untrusted_share(id, &resolved, current_dir, &core_roots)?;
 
     let canonical = canonicalize_or_deny(id, &resolved, current_dir)?;
 
-    let is_mounted = mount_roots
+    let is_inside = core_roots
         .iter()
         .filter_map(|root| crate::shared::io::infra::canonicalize(root).ok())
         .any(|root| canonical.starts_with(&root));
 
-    if !is_mounted {
-        tracing::debug!(plugin = %id, host_path = %canonical.display(), "Working directory of a plugin is outside its mounts");
+    if !is_inside {
+        tracing::debug!(plugin = %id, host_path = %canonical.display(), "Working directory of a plugin is outside its cache and the instances");
         return Err(access_violation(id, current_dir));
     }
 
@@ -430,7 +453,7 @@ pub(crate) fn plugin_command_to_host(
     let resolved_args: Vec<String> = command
         .args
         .iter()
-        .map(|arg| command_value_to_host(id, arg, location_info))
+        .map(|arg| argument_to_host(id, arg, location_info))
         .collect::<Result<_, PluginError>>()?;
 
     let resolved_current_dir =
@@ -514,44 +537,6 @@ mod tests {
         assert_eq!(back, original);
     }
 
-    // ── `ro:` on /instances ──
-
-    #[test]
-    fn should_mark_only_the_instances_mount_read_only_when_building_mounts() {
-        let location_info = LocationInfo::new(PathBuf::from("settings"), PathBuf::from("config"));
-        let allowed = get_default_allowed_paths(&location_info, &PluginId::from_static(PLUGIN_ID));
-
-        let cache_host = location_info
-            .plugin_cache_dir(&PluginId::from_static(PLUGIN_ID))
-            .to_string_lossy()
-            .to_string();
-        let instances_host = location_info.instances_dir().to_string_lossy().to_string();
-
-        assert_eq!(
-            to_extism_mount_key(&instances_host, allowed[&instances_host].is_read_only()),
-            format!("ro:{instances_host}"),
-            "the instance tree must reach the sandbox read-only"
-        );
-        assert_eq!(
-            to_extism_mount_key(&cache_host, allowed[&cache_host].is_read_only()),
-            cache_host,
-            "the plugin cache stays read-write: it is the plugin's own scratch space"
-        );
-    }
-
-    #[test]
-    fn should_keep_the_read_only_prefix_out_of_the_default_mapping_when_it_is_built() {
-        // The map itself feeds `create_dir_all`, so a `ro:`-prefixed key there would mean a
-        // directory literally named `ro:...`.
-        let location_info = LocationInfo::new(PathBuf::from("settings"), PathBuf::from("config"));
-
-        assert!(
-            get_default_allowed_paths(&location_info, &PluginId::from_static(PLUGIN_ID))
-                .keys()
-                .all(|host| !host.starts_with(READ_ONLY_MOUNT_PREFIX))
-        );
-    }
-
     // ── plugin_command_to_host: the run_command allowlist ──
 
     const PLUGIN_ID: &str = "packwiz";
@@ -613,7 +598,7 @@ mod tests {
     }
 
     /// The shape packwiz actually sends: an absolute Java path from `get_java`, `#`-prefixed
-    /// paths for everything that lives in a mounted directory.
+    /// paths for everything in the cache or an instance.
     fn packwiz_command(program: &str) -> CommandDto {
         CommandDto {
             program: program.to_owned(),
@@ -628,8 +613,8 @@ mod tests {
     }
 
     #[test]
-    fn should_still_resolve_hash_paths_when_the_mount_is_read_only() {
-        // `ro:` narrows WASI only: `run_command` still has to reach into `/instances`.
+    fn should_resolve_an_instance_path_when_instances_are_not_mounted() {
+        // Only the sandbox is closed: `run_command` still has to reach into `/instances`.
         let layout = layout();
 
         let resolved = resolve(&layout, &format!("/instances/{INSTANCE_ID}"), MountSet::ALL)
@@ -1322,6 +1307,47 @@ mod tests {
     }
 
     #[test]
+    fn should_not_tell_whether_an_instance_file_exists_when_a_command_is_refused() {
+        let layout = layout();
+        let instance = layout
+            .location_info
+            .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap());
+        std::fs::write(instance.join("servers.dat"), b"").unwrap();
+
+        for name in ["servers.dat", "missing.dat"] {
+            let mut command = packwiz_command(&layout.java_bin.to_string_lossy());
+            command
+                .args
+                .push(format!("#/instances/{INSTANCE_ID}/{name}"));
+            let to_host = |command: &CommandDto| {
+                plugin_command_to_host(
+                    &plugin_id(),
+                    command,
+                    &layout.location_info,
+                    &layout.allowed(),
+                )
+            };
+
+            let host_command = to_host(&command).expect("an instance argument is passed on");
+            assert_eq!(
+                PathBuf::from(host_command.args.last().unwrap()),
+                crate::shared::io::infra::canonicalize(&instance)
+                    .unwrap()
+                    .join(name)
+            );
+
+            command.args.push("#/cache/missing.jar".to_owned());
+            assert!(
+                matches!(
+                    to_host(&command),
+                    Err(PluginError::AccessViolation { path, .. }) if path == "/cache/missing.jar"
+                ),
+                "the refusal must not be about {name}"
+            );
+        }
+    }
+
+    #[test]
     fn should_pass_a_plain_argument_through_when_it_is_not_a_mount_path() {
         let layout = layout();
         let mut command = packwiz_command(&layout.java_bin.to_string_lossy());
@@ -1396,7 +1422,7 @@ mod tests {
             &layout.location_info,
             &layout.allowed(),
         )
-        .expect("a host path inside `/instances` is a mounted working directory");
+        .expect("a host path inside `/instances` is an allowed working directory");
 
         assert!(host_command.current_dir.unwrap().ends_with(INSTANCE_ID));
     }
@@ -1404,16 +1430,7 @@ mod tests {
     #[test]
     fn should_name_a_host_file_through_the_plugin_mount_when_the_plugin_can_read_it() {
         let layout = layout();
-        let pack = layout
-            .location_info
-            .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap())
-            .join("pack.toml");
-        std::fs::write(&pack, b"").unwrap();
 
-        assert_eq!(
-            host_path_to_plugin(&layout.location_info, &plugin_id(), &pack).as_deref(),
-            Some(format!("/instances/{INSTANCE_ID}/pack.toml").as_str())
-        );
         assert_eq!(
             host_path_to_plugin(
                 &layout.location_info,
@@ -1431,7 +1448,17 @@ mod tests {
     #[test]
     fn should_not_name_a_host_file_when_the_plugin_cannot_read_it() {
         let layout = layout();
+        let pack = layout
+            .location_info
+            .instance_dir(&InstanceId::try_from(INSTANCE_ID).unwrap())
+            .join("pack.toml");
+        std::fs::write(&pack, b"").unwrap();
 
+        assert_eq!(
+            host_path_to_plugin(&layout.location_info, &plugin_id(), &pack),
+            None,
+            "the instances are not mounted"
+        );
         assert_eq!(
             host_path_to_plugin(&layout.location_info, &plugin_id(), &layout.java_bin),
             None

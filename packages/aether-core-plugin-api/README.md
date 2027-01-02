@@ -15,9 +15,9 @@ The host puts two keys in the Extism config of every plugin; the plugin reads th
 | `aether.apiVersion` | the version of this API the host implements, `MAJOR.MINOR.PATCH` |
 
 `api.version` of the manifest is a [SemVer](https://semver.org) requirement checked against that
-version: `0.5.0` and `^0.5` accept 0.5.x, a plugin that needs a function or a field added in a
-later version writes `^0.5.2` (`>=0.5.2` has no upper bound and would accept a 0.6 host). While the major version is 0, a new minor is a breaking change
-(a changed or removed function, field or value, or a new value of an enum a plugin reads), and a
+version: `0.6.0` and `^0.6` accept 0.6.x, a plugin that needs a function or a field added in a
+later version writes `^0.6.2` (`>=0.6.2` has no upper bound and would accept a 0.7 host). While
+the major version is 0, a new minor is a breaking change (a changed or removed function, field or value, or a new value of an enum a plugin reads), and a
 patch only adds what an older plugin never meets. There are no optional features: a plugin
 either needs the version or it does not load.
 
@@ -27,7 +27,7 @@ List every host function the plugin imports, by its import name:
 
 ```json
 "api": {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "hostFunctions": ["log", "http_get", "write_instance_file"]
 }
 ```
@@ -60,6 +60,13 @@ With `aether-core-plugin-pdk`, the list is the set of `pdk::host` functions the 
 calls (the linker drops the imports of the others); with your own `#[host_fn] extern
 "ExtismHost"` blocks, it is the set of functions in them that the plugin calls.
 
+## Asking for permissions — `runtime.permissions`
+
+An optional list of names, for rights a plugin does not have by default. This version of the
+launcher knows none, and a plugin that asks for one it does not know is not enabled, forced or
+not: otherwise it would run and fail where it relies on that right. A misspelled key (`permission`)
+is ignored like any unknown key of the manifest: check the manifest against its JSON schema.
+
 ## Restarts lose the plugin's memory
 
 The host restarts a plugin to apply changed settings — folders are mounted only when an instance
@@ -86,14 +93,15 @@ the consent below); what it refuses fails the call as `accessDenied`.
 * **`currentDir`** is mandatory. It must be an existing path inside the plugin's `/cache` or
   `/instances` (on the canonical path), written in the `#` form below (`#/instances/<id>`) or as
   the host path. A folder the user granted in the plugin's settings does not count.
-* **`#<mount path>`**: a value that starts with `#` (a whole argument, `program` or `currentDir`)
-  names a file or folder in the sandbox and is replaced by its host path:
+* **`#<plugin path>`**: a value that starts with `#` (a whole argument, `program` or `currentDir`)
+  names a file or folder by its plugin-side path and is replaced by its host path:
   `#/cache/<file>.jar` becomes the path of that file in the plugin's cache, `#/instances/<id>`
   that of the instance. After the `#` comes a plain path under `/cache` or `/instances` (`/` and
   names: no empty, `.` or `..` part, no `\`, no trailing `/`, no device name such as `nul`), and
-  what it names must exist and stay inside that mount once links are resolved; otherwise the
-  call is refused. Only a value that starts with `#` is resolved: `--file=#/cache/x` is passed as
-  written.
+  what it names must exist and stay inside that folder once links are resolved; otherwise the
+  call is refused. An argument under `/instances` is passed on even if nothing is there, so that
+  a refusal does not tell which files an instance has. Only a value that starts with `#` is
+  resolved: `--file=#/cache/x` is passed as written.
 * **`/mnt/<drive>/…`**: a value that starts with `/mnt/` is turned back into the drive path it
   spells on Windows (`/mnt/d/packs/x` → `D:\packs\x`), by its text alone, whatever is mounted
   there; on other systems it is passed as written.
@@ -435,9 +443,9 @@ another id does not load. `aether` is reserved for the providers built into the 
 
 ## Folders in the sandbox
 
-Besides the two mounts every plugin gets (`/cache`, read-write; `/instances`, read-only), a
-plugin sees the folders the user allowed for it in its settings, each under a path of its own
-in the sandbox (`/mnt/d/packs`).
+Besides its own `/cache`, read-write, which every plugin gets, a plugin sees the folders the user
+allowed for it in its settings, each under a path of its own in the sandbox (`/mnt/d/packs`).
+The instances are not among them (see "Instance files").
 
 A mount point is `/` and one or more plain `/`-separated names: no empty, `.` or `..` part, no
 `\` or NUL. It must not be `/` itself nor overlap `/cache` or `/instances`. The host side must
@@ -451,14 +459,16 @@ path; a plugin cannot tell an ignored folder from one that was never granted.
 
 ## Instance files
 
-`/instances` is mounted read-only: a plugin reads an instance through WASI and its own code writes into it
-only through `write_instance_file` (a command it runs there may write too).
+The instances are not mounted: a plugin's own code reads their files only through
+`read_instance_file`, writes them through `write_instance_file` and lists content through
+`list_content`. A command it runs there is not held to that.
 
-* `instance_get_dir` answers the sandbox path of the instance, `/instances/<id>`, and
-  `instance_plugin_get_dir` that of the plugin's own folder in it,
-  `/instances/<id>/.metadata/plugins/<plugin id>`: paths to open through WASI, not host paths.
+* `/instances/<id>` is a name, not a folder a plugin can open: `instance_get_dir` answers it, and
+  `instance_plugin_get_dir` that of the plugin's own folder in the instance,
+  `/instances/<id>/.metadata/plugins/<plugin id>`. It is for `run_command`
+  (`#/instances/<id>`); opening it through WASI fails.
 * `write_instance_file` and `read_instance_file` take the instance id and a path relative to the
-  instance, `/`-separated plain names (`mods/example.jar`); a sandbox path such as
+  instance, `/`-separated plain names (`mods/example.jar`); a plugin-side path such as
   `/instances/<id>/…` or `/mnt/…` is refused. A write replaces the whole file.
 * `.metadata` is the launcher's: a write anywhere in it (in any case) is refused as
   `invalidArgument`, except into the plugin's own `.metadata/plugins/<plugin id>/`, spelled

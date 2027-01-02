@@ -355,8 +355,8 @@ impl PluginContentProviderProxy {
     }
 
     /// A pack file is handed over under the plugin's own name for it; a file the plugin cannot
-    /// read (outside `/cache` and `/instances`) is refused instead of passed on as a path that
-    /// would fail inside the plugin.
+    /// read (outside `/cache`) is refused instead of passed on as a path that would fail inside
+    /// the plugin.
     fn pack_source_to_dto(&self, source: PackSource) -> Result<PackSourceDto, InstanceError> {
         Ok(match source {
             PackSource::Content {

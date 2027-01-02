@@ -71,6 +71,11 @@ pub struct RuntimeConfigDto {
     /// user, in its settings. Kept so that manifests declaring it still load.
     #[serde(default)]
     pub allowed_paths: Vec<PathMappingDto>,
+
+    /// Extra permissions the plugin asks for, by name. This version of the launcher knows none,
+    /// and a name it does not know keeps the plugin from being enabled.
+    #[serde(default)]
+    pub permissions: Vec<String>,
 }
 
 /// A mapping between a path on the host and a virtual path in the plugin.

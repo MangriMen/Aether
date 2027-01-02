@@ -53,7 +53,8 @@ pub struct ChangeContentsParamsDto {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InstanceDirDto {
-    /// A path in the plugin's own file system (`/instances/…`).
+    /// A plugin-side path (`/instances/…`) for `run_command`. It is not mounted: the plugin
+    /// cannot open it.
     pub path: String,
 }
 

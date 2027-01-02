@@ -65,6 +65,7 @@ fn manifest_with(
         runtime: RuntimeConfig {
             allowed_hosts: vec![],
             allowed_paths,
+            permissions: vec![],
         },
         load: LoadConfig::Extism {
             file: "plugin.wasm".try_into().unwrap(),
@@ -348,6 +349,28 @@ async fn should_reject_force_enable_when_the_loader_does_not_provide_a_declared_
         Err(PluginError::Manifest(ManifestError::UnknownHostFunctions(
             _
         )))
+    ));
+    let (state, _) = harness
+        .plugin_registry
+        .get_state_and_manifest(&PluginId::from_static("test-plugin"))
+        .unwrap();
+    assert!(matches!(state, PluginState::Incompatible(_)));
+}
+
+#[tokio::test]
+async fn should_reject_force_enable_when_the_manifest_asks_for_an_unknown_permission() {
+    let mut manifest = manifest_with(vec![], semver::VersionReq::STAR);
+    manifest.runtime.permissions = vec!["allInstanceFiles".to_owned()];
+    let harness = Harness::new(manifest);
+
+    let result = harness
+        .force_enable_use_case()
+        .execute(PluginId::from_static("test-plugin"))
+        .await;
+
+    assert!(matches!(
+        result,
+        Err(PluginError::Manifest(ManifestError::UnknownPermissions(_)))
     ));
     let (state, _) = harness
         .plugin_registry

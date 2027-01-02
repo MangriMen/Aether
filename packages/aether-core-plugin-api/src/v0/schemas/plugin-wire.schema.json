@@ -2367,7 +2367,7 @@
       "type": "object",
       "properties": {
         "path": {
-          "description": "A path in the plugin's own file system (`/instances/…`).",
+          "description": "A plugin-side path (`/instances/…`) for `run_command`. It is not mounted: the plugin\ncannot open it.",
           "type": "string"
         }
       },
@@ -2978,7 +2978,7 @@
           ]
         },
         {
-          "description": "A pack file the plugin can read: a plugin-side path under `/cache` or `/instances`.",
+          "description": "A pack file the plugin can read: a plugin-side path under `/cache`.",
           "type": "object",
           "properties": {
             "data": {

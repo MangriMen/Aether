@@ -28,6 +28,13 @@ pub enum ManifestError {
     UnknownHostFunctions(Vec<String>),
 
     #[error(
+        "Plugin asks for permissions this launcher does not know: {}. \
+         It was probably built for a newer version of the launcher",
+        quote_names(.0)
+    )]
+    UnknownPermissions(Vec<String>),
+
+    #[error(
         "Plugin manifest does not declare `api.hostFunctions`, which this launcher requires. \
          The plugin was built against an older plugin API; rebuild it against the current \
          `aether-core-plugin-api`"

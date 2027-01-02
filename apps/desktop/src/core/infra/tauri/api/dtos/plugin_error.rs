@@ -60,6 +60,9 @@ pub enum ManifestErrorDto {
     UnknownHostFunctions {
         names: Vec<String>,
     },
+    UnknownPermissions {
+        names: Vec<String>,
+    },
     HostFunctionsNotDeclared,
     InvalidId {
         field: String,
@@ -88,6 +91,9 @@ impl From<&ManifestError> for ManifestErrorDto {
             ManifestError::InvalidPathMapping => Self::InvalidPathMapping,
             ManifestError::InvalidLoadFile(path) => Self::InvalidLoadFile { path: path.clone() },
             ManifestError::UnknownHostFunctions(names) => Self::UnknownHostFunctions {
+                names: names.clone(),
+            },
+            ManifestError::UnknownPermissions(names) => Self::UnknownPermissions {
                 names: names.clone(),
             },
             ManifestError::HostFunctionsNotDeclared => Self::HostFunctionsNotDeclared,
@@ -751,6 +757,10 @@ mod tests {
                 "b".to_owned()
             ])),
             json!({"code": "UNKNOWN_HOST_FUNCTIONS", "payload": {"names": ["a", "b"]}})
+        );
+        assert_eq!(
+            manifest(&ManifestError::UnknownPermissions(vec!["a".to_owned()])),
+            json!({"code": "UNKNOWN_PERMISSIONS", "payload": {"names": ["a"]}})
         );
         assert_eq!(
             manifest(&ManifestError::HostFunctionsNotDeclared),

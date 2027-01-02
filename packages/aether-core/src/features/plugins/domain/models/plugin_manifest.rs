@@ -47,6 +47,9 @@ pub struct RuntimeConfig {
     /// Ignored by the launcher, which logs a warning: folders are given to a plugin by the
     /// user, in its settings. Kept so that manifests declaring it still load.
     pub allowed_paths: Vec<PathMapping>,
+
+    /// Extra permissions the plugin asks for, by name. None is known yet.
+    pub permissions: Vec<String>,
 }
 
 /// A mapping between a path on the host and a virtual path in the plugin.
@@ -128,6 +131,15 @@ impl RuntimeConfig {
             if Path::new(&mapping.0).is_absolute() {
                 return Err(ManifestError::InvalidPathMapping);
             }
+        }
+
+        // No permission exists yet, so a plugin asking for one cannot be given what it needs.
+        if !self.permissions.is_empty() {
+            let mut unknown = self.permissions.clone();
+            unknown.sort();
+            unknown.dedup();
+
+            return Err(ManifestError::UnknownPermissions(unknown));
         }
 
         Ok(())
@@ -271,6 +283,7 @@ mod tests {
         let config = RuntimeConfig {
             allowed_hosts: vec![],
             allowed_paths: vec![PathMapping("relative/path".into(), PathBuf::new())],
+            permissions: vec![],
         };
         assert!(config.validate().is_ok());
     }
@@ -283,6 +296,7 @@ mod tests {
                 absolute_path().to_string_lossy().into_owned(),
                 PathBuf::new(),
             )],
+            permissions: vec![],
         };
         assert!(matches!(
             config.validate(),
@@ -295,8 +309,31 @@ mod tests {
         let config = RuntimeConfig {
             allowed_hosts: vec![],
             allowed_paths: vec![],
+            permissions: vec![],
         };
         assert!(config.validate().is_ok());
+    }
+
+    #[test]
+    fn should_reject_a_manifest_when_it_asks_for_a_permission() {
+        let config = RuntimeConfig {
+            allowed_hosts: vec![],
+            allowed_paths: vec![],
+            permissions: ["b", "a", "b"].map(str::to_owned).to_vec(),
+        };
+
+        let error = config
+            .validate()
+            .expect_err("a permission the host does not know must not pass");
+
+        match &error {
+            ManifestError::UnknownPermissions(names) => assert_eq!(names, &["a", "b"]),
+            other => panic!("expected UnknownPermissions, got: {other:?}"),
+        }
+        assert!(
+            error.to_string().contains("`a`"),
+            "the message should name the permission, got: {error}"
+        );
     }
 
     // ── ApiConfig::validate ──

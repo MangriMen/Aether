@@ -66,6 +66,7 @@ impl From<RuntimeConfigDto> for RuntimeConfig {
         Self {
             allowed_hosts: dto.allowed_hosts,
             allowed_paths: dto.allowed_paths.into_iter().map(Into::into).collect(),
+            permissions: dto.permissions,
         }
     }
 }
@@ -140,6 +141,7 @@ impl From<RuntimeConfig> for RuntimeConfigDto {
         Self {
             allowed_hosts: v.allowed_hosts,
             allowed_paths: v.allowed_paths.into_iter().map(Into::into).collect(),
+            permissions: v.permissions,
         }
     }
 }
@@ -227,6 +229,30 @@ mod tests {
         let json = serde_json::to_value(PluginManifestDto::from(manifest)).expect("serialize");
 
         assert!(json["api"].get("hostFunctions").is_none(), "{json}");
+    }
+
+    #[rstest]
+    #[case::named(r#"{ "permissions": ["allInstanceFiles"] }"#, &["allInstanceFiles"])]
+    #[case::absent_key("{}", &[])]
+    fn should_read_the_permissions_a_manifest_asks_for(
+        #[case] runtime: &str,
+        #[case] expected: &[&str],
+    ) {
+        let json = format!(
+            r#"{{
+                "metadata": {{ "id": "test", "name": "Test", "version": "0.1.0" }},
+                "runtime": {runtime},
+                "load": {{ "type": "extism", "file": "test.wasm" }},
+                "api": {{ "version": "0.2.0" }}
+            }}"#
+        );
+
+        let manifest: PluginManifest = serde_json::from_str::<PluginManifestDto>(&json)
+            .expect("manifest should parse")
+            .try_into()
+            .expect("manifest should map");
+
+        assert_eq!(manifest.runtime.permissions, expected);
     }
 }
 
