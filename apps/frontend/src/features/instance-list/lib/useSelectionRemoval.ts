@@ -1,4 +1,4 @@
-import { createSignal, onSettled } from 'solid-js';
+import { createSignal, flush, onSettled } from 'solid-js';
 
 import {
   getRemovalBlock,
@@ -13,7 +13,7 @@ import { showToast } from '@/shared/ui-kit';
 
 import type { InstanceSelection } from './useInstanceSelection';
 
-import { focusPlace } from '../model/focusPlace';
+import { findInSight, focusPlace } from '../model/focusPlace';
 import { getPlacesAround, type SelectionPlace } from '../model/selection';
 import { SELECT_PLACE_ATTRIBUTE } from '../model/selectionContext';
 
@@ -45,17 +45,21 @@ export const useSelectionRemoval = (options: {
     const search = options.search();
     // With only a few instances left there is no search, and with none there is no card.
     const other =
-      options
-        .page()
-        ?.querySelector<HTMLElement>(`[${SELECT_PLACE_ATTRIBUTE}]`) ??
-      options.page()?.querySelector<HTMLElement>('button:not([disabled])') ??
-      undefined;
+      findInSight(options.page(), `[${SELECT_PLACE_ATTRIBUTE}]`) ??
+      findInSight(options.page(), 'button:not([disabled])');
+    const now = options.places();
 
     focusPlace(
       options.page(),
       neighbours
         .filter(({ instance }) => !wasInstanceRemoved(instance.id))
-        .map(({ place }) => place),
+        // Where it was, or where it is now: a card gets another place out of its group.
+        .flatMap(({ place, instance }) => [
+          place,
+          ...now
+            .filter((other) => other.instance.id === instance.id)
+            .map((other) => other.place),
+        ]),
       search?.isConnected ? search : other,
     );
   };
@@ -108,9 +112,15 @@ export const useSelectionRemoval = (options: {
   };
 
   const confirm = () => {
+    // Not from a dialog that is closing: its buttons are still there.
+    if (!isAsking()) {
+      return;
+    }
+
     const asked = plan();
 
     setIsAsking(false);
+    flush();
 
     if (!asked || queue.progress()) {
       return;

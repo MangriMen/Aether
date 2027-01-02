@@ -5,9 +5,9 @@ import { showToast } from '@/shared/ui-kit';
 
 import type { RemovalBlock } from '../model/runningInstances';
 
-/** Why one of several has stayed: busy at its turn, or refused. */
+/** Why one of several has stayed: busy or another one at its turn, or refused. */
 export type RemovalFailure = { name: string } & (
-  | { block: RemovalBlock; error?: undefined }
+  | { block: RemovalBlock | 'changed'; error?: undefined }
   | { block?: undefined; error: unknown }
 );
 

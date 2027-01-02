@@ -949,6 +949,7 @@
       "alreadyInGroup": "Уже в «{{group}}»",
       "andMore": "и ещё {{count}}",
       "blocks": {
+        "changed": "изменился после вопроса",
         "launching": "запускается",
         "removing": "уже удаляется",
         "running": "запущена игра"

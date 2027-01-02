@@ -45,6 +45,12 @@ export const RemovalProgressBar: Component<RemovalProgressBarProps> = (
           class={cn({ 'opacity-50': props.progress.isStopping })}
           aria-disabled={props.progress.isStopping ? 'true' : undefined}
           onClick={() => props.onStop()}
+          // The Enter that said "Delete" may still be held as the focus comes here.
+          onKeyDown={(event: KeyboardEvent) => {
+            if (event.repeat) {
+              event.preventDefault();
+            }
+          }}
         >
           {t('home.selection.stop')}
         </Button>

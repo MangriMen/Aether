@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/solid-query';
-import { createSignal, flush } from 'solid-js';
+import { createSignal, flush, onCleanup } from 'solid-js';
 
 import { isLauncherError } from '@/features/errors';
 import { instanceCommands } from '@/platform/ipc';
@@ -31,21 +31,34 @@ const isNotFound = (error: unknown) =>
   error.type === 'instance' &&
   error.payload.code === 'NOT_FOUND';
 
-/** Asked of the backend: a list on screen may be behind. */
-const isStillThere = async (target: RemovalTarget) => {
+/**
+ * What has become of the one asked about: `changed` is when its id is now of something else, or
+ * of it in another state. Asked of the backend: a list on screen may be behind.
+ */
+const lookUp = async (
+  target: RemovalTarget,
+): Promise<'same' | 'changed' | 'gone'> => {
   if (target.isBroken) {
     const broken = await instanceCommands.listBroken();
 
-    return broken.some((other) => isSameBroken(target, other));
+    if (broken.some((other) => isSameBroken(target, other))) {
+      return 'same';
+    }
+
+    if (broken.some((other) => other.id === target.id)) {
+      return 'changed';
+    }
   }
 
   try {
     const instance = await instanceCommands.get(target.id);
 
-    return instance.created === target.created;
+    return !target.isBroken && instance.created === target.created
+      ? 'same'
+      : 'changed';
   } catch (error) {
     if (isNotFound(error)) {
-      return false;
+      return 'gone';
     }
 
     throw error;
@@ -70,6 +83,11 @@ export const useRemovalQueue = (): RemovalQueue => {
   let isActive = false;
   let isStopped = false;
 
+  // With the app torn down nothing shows the queue or stops it: the rest is not removed.
+  onCleanup(() => {
+    isStopped = true;
+  });
+
   const publishPending = () => {
     setPending(new Set(waiting));
     flush();
@@ -79,13 +97,19 @@ export const useRemovalQueue = (): RemovalQueue => {
     const { id, name } = target;
 
     try {
-      if (!(await isStillThere(target))) {
+      const found = await lookUp(target);
+
+      if (found === 'gone') {
         return 'gone';
       }
 
       // "Stop" may have been pressed during the look.
       if (isStopped) {
         return 'stopped';
+      }
+
+      if (found === 'changed') {
+        return { name, block: 'changed' };
       }
 
       // The game may have started, or a launch begun, since the question.
@@ -126,6 +150,8 @@ export const useRemovalQueue = (): RemovalQueue => {
     let total = targets.length;
 
     try {
+      publishPending();
+
       for (const target of targets) {
         if (isStopped) {
           break;
@@ -155,14 +181,14 @@ export const useRemovalQueue = (): RemovalQueue => {
       // What is left on screen at the end is what is left.
       await invalidateAnew(queryClient, { queryKey: instanceKeys.list() });
     } finally {
+      // The plain state first: a throw below is not to leave the queue busy.
       waiting.clear();
-      publishPending();
+      isActive = false;
 
       const after = [...listeners].map((listener) => listener());
 
-      isActive = false;
       setProgress(undefined);
-      flush();
+      publishPending();
       after.forEach((restore) => restore());
     }
 
@@ -182,7 +208,6 @@ export const useRemovalQueue = (): RemovalQueue => {
       isActive = true;
       isStopped = false;
       targets.forEach(({ id }) => waiting.add(id));
-      publishPending();
 
       void run(targets).catch(logError);
     },

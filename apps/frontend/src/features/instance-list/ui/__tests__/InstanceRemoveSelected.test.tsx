@@ -258,19 +258,44 @@ describe('removal of the selected instances', () => {
   it('should_skip_the_one_that_started_and_the_one_made_anew_after_the_question', async () => {
     const { container, state } = await show();
 
-    select(container, 'beta', 'gamma', 'delta');
+    select(container, 'beta', 'gamma', 'delta', 'omega');
     await ask(container);
     state.beta = { isLoading: false, isRunning: true };
     instances = instances.map((other) =>
       other.id === 'gamma' ? instance('gamma', '2027-01-01') : other,
     );
-    confirm(3);
+    drop('omega');
+    confirm(4);
 
     await waitUntil(() => expect(toasts()).toHaveLength(1));
     expect(removed()).toEqual(['delta']);
-    // The one made anew is not what was asked about, and is not counted.
-    expect(toasts()[0]).toContain('Deleted 1 of 2');
-    expect(toasts()[0]).toContain('beta was not deleted: the game is running');
+    // The one that is gone is not counted, the one made anew is told of.
+    expect(toasts()[0]).toContain('Deleted 1 of 3');
+    expect(toasts()[0]).toContain('Not deleted: beta, gamma.');
+    expect(toasts()[0]).toContain('beta: the game is running');
+  });
+
+  it('should_keep_the_focus_in_sight_when_only_the_instance_of_the_block_is_left', async () => {
+    const { container } = await show();
+    const first = deferred<void>();
+
+    commands.remove.mockImplementationOnce(async (id: string) => {
+      await first.promise;
+      drop(id);
+    });
+    damaged = [];
+    select(container, 'beta', 'gamma', 'delta', 'omega');
+    await ask(container);
+    confirm(4);
+    await waitUntil(() => expect(button(container, 'Stop')).toBeDefined());
+    button(container, 'Stop')!.focus();
+    first.resolve();
+
+    await waitUntil(() => expect(toasts()).toEqual(['Deleted: 4']));
+    await waitUntil(() => {
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement!.closest('[hidden]')).toBeNull();
+    });
   });
 
   it('should_remove_a_damaged_one_by_its_own_command', async () => {
@@ -289,7 +314,7 @@ describe('removal of the selected instances', () => {
   });
 
   it('should_go_on_over_a_change_of_the_page_and_stop_when_asked', async () => {
-    const { container, queue, setOnPage } = await show();
+    const { container, client, queue, setOnPage } = await show();
     const first = deferred<void>();
 
     commands.remove.mockImplementationOnce(async (id: string) => {
@@ -322,8 +347,11 @@ describe('removal of the selected instances', () => {
     );
 
     // Three are left: too few for a selection, and the progress stays.
-    instances = instances.slice(0, 3);
-    await waitUntil(() => expect(button(container, 'Stop')).toBeDefined());
+    instances = instances.slice(0, 2);
+    await client.invalidateQueries();
+    await waitUntil(() =>
+      expect(container.querySelector('[role="search"]')).toBeNull(),
+    );
     press(button(container, 'Stop')!);
     first.resolve();
 
