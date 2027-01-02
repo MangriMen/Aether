@@ -154,9 +154,7 @@ pub fn check_plugin_write_allowed(
 ///
 /// * its own files, in `.metadata/plugins/<plugin_id>/` at any depth;
 /// * content files, right in a content folder: what `list_content` names. Deeper is the mods' own
-///   data;
-/// * `<plugin_id>.json` in the root, where a tool the plugin runs may keep its state: packwiz's
-///   installer writes `packwiz.json` there.
+///   data.
 ///
 /// The rest of an instance is the user's: logs with chat, the server list, worlds, mod settings
 /// with tokens. Every name is compared exactly, for the reason [`check_plugin_write_allowed`]
@@ -168,7 +166,6 @@ pub fn check_plugin_read_allowed(
     let segments: Vec<&str> = relative_path.segments().collect();
 
     let allowed = match segments.as_slice() {
-        [file] => file.strip_suffix(".json") == Some(plugin_id),
         [folder, _file] => ContentType::from_folder(folder).is_some(),
         _ => is_in_own_folder(plugin_id, relative_path),
     };

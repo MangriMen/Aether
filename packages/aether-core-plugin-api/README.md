@@ -467,9 +467,7 @@ only through `write_instance_file` (a command it runs there may write too).
   well-formed path fails the call as `accessDenied`, whether or not the file exists:
   * the plugin's own, at any depth of `.metadata/plugins/<plugin id>/`;
   * content files right in `mods`, `resourcepacks`, `shaderpacks` or `datapacks`
-    (`mods/example.jar`, `mods/example.jar.disabled`), not in their subfolders;
-  * `<plugin id>.json` in the root of the instance, where a tool the plugin runs may keep its
-    state.
+    (`mods/example.jar`, `mods/example.jar.disabled`), not in their subfolders.
 
   A link (a symlink, or a junction on Windows) anywhere on the path inside the instance fails the
   call the same way, wherever it leads.

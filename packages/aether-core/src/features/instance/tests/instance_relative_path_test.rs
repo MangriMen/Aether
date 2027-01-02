@@ -339,7 +339,6 @@ fn check_read(relative_path: &str) -> Result<(), InstanceError> {
 #[case::data_pack("datapacks/a.zip")]
 #[case::own_file(".metadata/plugins/packwiz/packwiz.toml")]
 #[case::own_file_nested(".metadata/plugins/packwiz/a/b.toml")]
-#[case::own_json_in_the_root("packwiz.json")]
 fn should_allow_a_plugin_read_when_the_file_is_its_own_or_content(#[case] path: &str) {
     assert!(check_read(path).is_ok(), "{path} should be allowed");
 }
@@ -360,11 +359,7 @@ fn should_allow_a_plugin_read_when_the_file_is_its_own_or_content(#[case] path: 
 #[case::own_folder_itself(".metadata/plugins/packwiz")]
 #[case::metadata_by_case(".METADATA/plugins/packwiz/x")]
 #[case::metadata_by_short_name("METADA~1/plugins/packwiz/x")]
-#[case::own_name_in_the_root_with_another_extension("packwiz.toml")]
-#[case::own_name_in_the_root_without_extension("packwiz")]
-#[case::own_json_by_case("Packwiz.json")]
-#[case::another_json_in_the_root("other.json")]
-#[case::own_json_in_another_folder("config/packwiz.json")]
+#[case::own_name_in_the_root("packwiz.json")]
 fn should_refuse_a_plugin_read_when_the_file_is_neither_its_own_nor_content(#[case] path: &str) {
     let err = check_read(path).expect_err(path);
 

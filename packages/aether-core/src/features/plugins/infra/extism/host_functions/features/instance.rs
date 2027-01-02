@@ -889,11 +889,7 @@ mod tests {
     async fn should_tell_not_found_when_an_allowed_file_does_not_exist() {
         let (_temp_dir, _location_info, service) = setup().await;
 
-        for path in [
-            "mods/a.jar",
-            "test-plugin.json",
-            ".metadata/plugins/test-plugin/settings.toml",
-        ] {
+        for path in ["mods/a.jar", ".metadata/plugins/test-plugin/settings.toml"] {
             let err = read_answer(&service, path).await.expect_err(path);
             assert!(matches!(err, HostError::NotFound { .. }), "{path}: {err:?}");
         }
@@ -915,10 +911,6 @@ mod tests {
         std::fs::create_dir_all(instance_dir.join(".metadata").join("plugins")).unwrap();
         // Relative: an absolute target is refused even where links are followed.
         link_dir(Path::new("logs"), &instance_dir.join("mods"));
-        link_file(
-            &Path::new("logs").join("latest.log"),
-            &instance_dir.join(format!("{PLUGIN_ID}.json")),
-        );
         link_dir(&outside, &instance_dir.join("resourcepacks"));
         link_dir(
             &logs,
@@ -938,7 +930,6 @@ mod tests {
 
         for path in [
             "mods/latest.log",
-            "test-plugin.json",
             "resourcepacks/latest.log",
             ".metadata/plugins/test-plugin/latest.log",
             "shaderpacks/in.zip",
