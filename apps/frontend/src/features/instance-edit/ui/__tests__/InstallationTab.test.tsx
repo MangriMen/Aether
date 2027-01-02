@@ -279,13 +279,28 @@ describe('InstallationTab', () => {
       expect(mutations.update).not.toHaveBeenCalled();
     });
 
+    it('should_call_the_question_off_when_the_card_is_left', () => {
+      answers.check = { status: 'unknown' };
+      const container = mount('installed', PACK);
+
+      button(container, 'common.update')!.click();
+      const isWanted = mutations.updatePack.mock.calls[0]![1] as () => boolean;
+      expect(isWanted()).toBe(true);
+      dispose?.();
+      dispose = undefined;
+
+      expect(isWanted()).toBe(false);
+    });
+
+    // The pressed one keeps the focus: the question gives it back there.
     it('should_block_both_while_the_optional_files_are_listed', () => {
       answers.check = { status: 'unknown' };
       answers.listingFor = 'choice';
       const container = mount('installed', PACK);
 
       expect(button(container, 'common.update')!.disabled).toBe(true);
-      expect(button(container, OPTIONAL)!.disabled).toBe(true);
+      expect(button(container, OPTIONAL)!.disabled).toBe(false);
+      expect(button(container, OPTIONAL)!.ariaDisabled).toBe('true');
     });
 
     it('should_offer_no_optional_files_when_the_launcher_updates_the_pack', () => {

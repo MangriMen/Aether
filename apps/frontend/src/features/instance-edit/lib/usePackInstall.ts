@@ -9,6 +9,7 @@ import {
 } from '@/features/instance-pack';
 import { askConfirmation } from '@/shared/dialogs';
 import { useTranslation } from '@/shared/i18n';
+import { createIsDisposed } from '@/shared/utils';
 
 import {
   describeInstall,
@@ -33,7 +34,13 @@ export const usePackInstall = (pack: {
   const askedUpdate = useAskedPackUpdate();
   const [isChoosingVersion, setIsChoosingVersion] = createSignal(false);
 
+  const isDisposed = createIsDisposed();
+
   const canInstall = () => !pack.isBlocked();
+
+  /** Whoever has left the card while the plugin answered has called the update off. */
+  const createIsWanted = (id: Instance['id']) => () =>
+    !isDisposed() && pack.instance().id === id && canInstall();
 
   /** Installs the version, `undefined` for one the update picks, once the user agrees. */
   const installOnceAllowed = async (
@@ -67,7 +74,9 @@ export const usePackInstall = (pack: {
     const found = pack.found();
 
     if (found?.status === 'unknown') {
-      void askedUpdate.updatePack(pack.instance().id, canInstall);
+      const { id } = pack.instance();
+
+      void askedUpdate.updatePack(id, createIsWanted(id));
 
       return;
     }
@@ -114,6 +123,12 @@ export const usePackInstall = (pack: {
     });
   };
 
+  const handleChooseOptionalFiles = () => {
+    const { id } = pack.instance();
+
+    void askedUpdate.chooseOptionalFiles(id, createIsWanted(id));
+  };
+
   return {
     isChoosingVersion,
     setIsChoosingVersion,
@@ -121,7 +136,6 @@ export const usePackInstall = (pack: {
     listingFor: () => askedUpdate.listingFor(pack.instance().id),
     handleUpdate,
     handleChoose,
-    handleChooseOptionalFiles: () =>
-      void askedUpdate.chooseOptionalFiles(pack.instance().id, canInstall),
+    handleChooseOptionalFiles,
   };
 };

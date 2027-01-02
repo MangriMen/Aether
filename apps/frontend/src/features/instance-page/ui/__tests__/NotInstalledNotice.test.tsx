@@ -12,7 +12,14 @@ import { WithRunningInstances } from '@/test/WithRunningInstances';
 const commands = vi.hoisted(() => ({
   install: vi.fn(() => new Promise<null>(() => {})),
   update: vi.fn(() => new Promise<null>(() => {})),
-  get: vi.fn(() => Promise.resolve({ id: 'b' })),
+  get: vi.fn(() =>
+    Promise.resolve({
+      id: 'b',
+      name: 'Cool Pack',
+      gameVersion: '1.21',
+      loader: 'fabric',
+    }),
+  ),
   listOptionalFilesOfInstance: vi.fn(() =>
     Promise.resolve({ game: null, files: [] }),
   ),

@@ -142,6 +142,7 @@ describe('usePackUpdateFailedListener', () => {
         'mods/map.jar',
       ),
     );
+    await waitUntil(() => expect(toast()).toBeNull());
     expect(ipc.update).not.toHaveBeenCalled();
     button(
       document.querySelector('[role="dialog"]')!,

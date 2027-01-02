@@ -21,7 +21,8 @@ type Agreed = { optionalFiles?: OptionalFilesChoice };
 
 /**
  * Updates of a pack by its plugin, each asked about first. What the user may leave out of the pack
- * is listed before the question, so that there is one question and it names the game to come.
+ * is listed before the question, so that there is one question and it names the game to come. It
+ * names the instance too: another page may be open by then.
  */
 export const useAskedPackUpdate = () => {
   const [{ t }] = useTranslation();
@@ -84,7 +85,7 @@ export const useAskedPackUpdate = () => {
   const askToUpdate = async (
     listed: ListedOptionalFiles,
   ): Promise<Agreed | undefined> => {
-    const header = t('instance.instanceSettings.updateTitle');
+    const header = t('instance.updatePackTitle', { name: listed.instanceName });
 
     if (hasNewFiles(listed.files)) {
       return askForChoiceAndUpdate(
@@ -115,7 +116,7 @@ export const useAskedPackUpdate = () => {
 
     return askForChoiceAndUpdate(
       listed,
-      t('instance.optionalFiles.title'),
+      t('instance.optionalFiles.titleOf', { name: listed.instanceName }),
       t('instance.optionalFiles.chooseDescription'),
     );
   };
@@ -123,6 +124,7 @@ export const useAskedPackUpdate = () => {
   /** Only a choice not made yet is asked for: the user has agreed to the install itself. */
   const askToResume = async ({
     files,
+    instanceName,
   }: ListedOptionalFiles): Promise<Agreed | undefined> => {
     if (!hasNewFiles(files)) {
       return {};
@@ -130,8 +132,9 @@ export const useAskedPackUpdate = () => {
 
     return askForChoice({
       files,
-      header: t('instance.optionalFiles.title'),
-      description: t('instance.optionalFiles.newDescription'),
+      header: t('instance.optionalFiles.titleOf', { name: instanceName }),
+      // Of an import cut short all are new, though the pack itself has not changed.
+      description: t('instance.optionalFiles.importDescription'),
       allow: t('instance.packInterruptedContinue'),
     });
   };
@@ -139,8 +142,7 @@ export const useAskedPackUpdate = () => {
   return {
     /** What the files are being listed for, while they are. */
     listingFor,
-    isPending: (id: Instance['id']) =>
-      listingFor(id) !== undefined || update.isPending,
+    isUpdating: () => update.isPending,
     /** `isWanted` is asked again after each wait. */
     updatePack: (id: Instance['id'], isWanted?: () => boolean) =>
       run(id, 'update', askToUpdate, isWanted),

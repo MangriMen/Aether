@@ -23,7 +23,12 @@ import type { OptionalFile } from '../../model/optionalFiles';
 const commands = vi.hoisted(() => ({
   list: vi.fn(() => Promise.resolve([{ id: 'a', name: 'Cool Pack' }])),
   get: vi.fn(() =>
-    Promise.resolve({ id: 'a', gameVersion: '1.21', loader: 'fabric' }),
+    Promise.resolve({
+      id: 'a',
+      name: 'Cool Pack',
+      gameVersion: '1.21',
+      loader: 'fabric',
+    }),
   ),
   listOptionalFilesOfInstance: vi.fn(),
   update: vi.fn(() => Promise.resolve(0)),
@@ -120,6 +125,7 @@ describe('useAskedPackUpdate', () => {
     void asked.updatePack('a');
     await waitUntil(() => expect(dialog()).not.toBeNull());
 
+    expect(dialog()!.textContent).toContain('Update the modpack of Cool Pack?');
     expect(dialog()!.textContent).toContain('Minecraft 1.21.4 (Fabric)');
     expect(dialog()!.textContent).toContain('Shaders · new');
     expect(dialog()!.textContent).not.toContain('Map · new');

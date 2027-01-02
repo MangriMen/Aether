@@ -67,10 +67,11 @@ export const OptionalFilesDialog: Component<OptionalFilesDialogProps> = (
   const variant = () => (props.destructive ? 'destructive' : 'default');
 
   return (
-    <Dialog {...others}>
+    // The toast it may be opened from stays, and would lie over it in a small window.
+    <Dialog {...others} coversToasts>
       <DialogContent class='flex flex-col overflow-hidden' variant={variant()}>
         <DialogHeader class='pr-8 shrink-0'>
-          <DialogTitle>{props.header}</DialogTitle>
+          <DialogTitle class='wrap-anywhere'>{props.header}</DialogTitle>
           <DialogDescription class='whitespace-pre-line'>
             {props.description}
           </DialogDescription>

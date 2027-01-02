@@ -117,6 +117,11 @@ type ButtonProps<T extends ValidComponent = 'button'> =
   ButtonPrimitive.ButtonRootProps<T> &
     VariantProps<typeof buttonVariants> & {
       loading?: boolean;
+      /**
+       * `loading` that keeps the focus, for a dialog that opens after the wait and gives it back
+       * here. A press still comes through: the caller ignores it.
+       */
+      busy?: boolean;
       leadingIcon?: Component;
       trailingIcon?: Component;
       class?: string | undefined;
@@ -131,6 +136,7 @@ const Button = <T extends ValidComponent = 'button'>(
     'variant',
     'size',
     'loading',
+    'busy',
     'leadingIcon',
     'trailingIcon',
     'disabled',
@@ -144,7 +150,8 @@ const Button = <T extends ValidComponent = 'button'>(
         'relative',
         buttonVariants({ variant: props.variant, size: props.size }),
         {
-          'animate-pulse-border delay-200': props.loading,
+          'animate-pulse-border delay-200': props.loading || props.busy,
+          'cursor-not-allowed opacity-50': props.busy,
         },
         props.class,
       )}
@@ -152,6 +159,8 @@ const Button = <T extends ValidComponent = 'button'>(
         '--pulse-color': 'var(--foreground)',
       }}
       disabled={props.disabled || props.loading}
+      aria-busy={props.busy ? 'true' : undefined}
+      aria-disabled={props.busy ? 'true' : undefined}
       {...others}
     >
       <Dynamic component={props.leadingIcon} />

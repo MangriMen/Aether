@@ -4,7 +4,7 @@ import { Button, type ButtonProps } from '@/shared/ui-kit';
 
 /** Something to do about the pack, in line with the texts about it. */
 export const ModpackSummaryAction: ParentComponent<
-  Pick<ButtonProps, 'disabled' | 'loading'> & { onClick: () => void }
+  Pick<ButtonProps, 'disabled' | 'busy'> & { onClick: () => void }
 > = (props) => (
   <Button
     size='sm'
@@ -12,7 +12,7 @@ export const ModpackSummaryAction: ParentComponent<
     // Room between the ring and the letters, the text stays where it was.
     class='px-1 -mx-1 h-auto w-fit'
     disabled={props.disabled}
-    loading={props.loading}
+    busy={props.busy}
     onClick={() => props.onClick()}
   >
     {props.children}

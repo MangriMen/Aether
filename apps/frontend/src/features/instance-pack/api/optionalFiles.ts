@@ -10,6 +10,7 @@ import type { OptionalFile } from '../model/optionalFiles';
 import { getWaitingGame, type WaitingGame } from '../model/waitingGame';
 
 export type ListedOptionalFiles = {
+  instanceName: string;
   files: OptionalFile[];
   /** The game an update would move the instance to. */
   newGame: WaitingGame | undefined;
@@ -49,15 +50,16 @@ export const useListOptionalFiles = () => {
         instanceCommands.get(id),
       ]);
 
-      if (!game) {
-        return { files, newGame: getWaitingGame(id) };
-      }
-
       const isSameGame =
-        game.gameVersion === instance.gameVersion &&
+        game?.gameVersion === instance.gameVersion &&
         game.modLoader === instance.loader;
 
-      return { files, newGame: isSameGame ? undefined : game };
+      return {
+        instanceName: instance.name,
+        files,
+        // A plugin that does not name the game here may have named it at a launch.
+        newGame: isSameGame ? undefined : (game ?? getWaitingGame(id)),
+      };
     },
     onError: (err, { id, purpose }) => {
       if (isCancelledError(err)) {

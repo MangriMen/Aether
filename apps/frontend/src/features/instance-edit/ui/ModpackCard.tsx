@@ -108,8 +108,8 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
             {/* Whether there are any, the plugin tells only when the user asks. */}
             <Show when={check.data()?.status === 'unknown'}>
               <ModpackSummaryAction
-                disabled={isBlocked() || install.listingFor() !== undefined}
-                loading={install.listingFor() === 'choice'}
+                disabled={isBlocked() || install.listingFor() === 'update'}
+                busy={install.listingFor() === 'choice'}
                 onClick={install.handleChooseOptionalFiles}
               >
                 {t('instance.optionalFiles.title')}
@@ -135,9 +135,9 @@ export const ModpackCard: Component<ModpackCardProps> = (props) => {
               disabled={
                 isBlocked() ||
                 check.isPending() ||
-                install.listingFor() !== undefined
+                install.listingFor() === 'choice'
               }
-              loading={install.listingFor() === 'update'}
+              busy={install.listingFor() === 'update'}
             >
               {isUpToDate()
                 ? t('instance.instanceSettings.reinstall')

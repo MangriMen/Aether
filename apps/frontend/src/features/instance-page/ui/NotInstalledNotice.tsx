@@ -21,7 +21,9 @@ export const NotInstalledNotice: Component<NotInstalledNoticeProps> = (
   const update = useAskedPackUpdate();
 
   // Of both: the stage hides the notice only once the backend reports it.
-  const isBusy = () => install.isPending || update.isPending(props.instance.id);
+  const isInstalling = () => install.isPending || update.isUpdating();
+  const isListing = () => update.listingFor(props.instance.id) !== undefined;
+  const isBusy = () => isInstalling() || isListing();
 
   const handleInstall = () => {
     if (!isBusy()) {
@@ -67,7 +69,8 @@ export const NotInstalledNotice: Component<NotInstalledNoticeProps> = (
           </Button>
           <Button
             leadingIcon={IconMdiDownload}
-            disabled={isBusy()}
+            disabled={isInstalling()}
+            busy={isListing()}
             onClick={handleContinue}
           >
             {t('instance.packInterruptedContinue')}

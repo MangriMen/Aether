@@ -1117,8 +1117,10 @@
       "waiting": "The modpack has moved to {{game}}",
       "waitingDescription": "{{name}} stays on the old version. Close the game to update the modpack."
     },
+    "updatePackTitle": "Update the modpack of {{name}}?",
     "optionalFiles": {
       "title": "Optional mods",
+      "titleOf": "Optional mods of {{name}}",
       "new": "new",
       "choose": "Choose",
       "importDescription": "Choose which of them to install. The choice can be changed later in the settings of the instance.",
