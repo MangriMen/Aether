@@ -1114,8 +1114,8 @@
     "updateError": "Failed to update instance {{name}}",
     "updateBeforeLaunchError": "Failed to update the modpack of {{name}} before the launch",
     "packGame": {
-      "waiting": "The modpack has moved to {{game}}",
-      "waitingDescription": "{{name}} stays on the old version. Close the game to update the modpack."
+      "waiting": "The modpack needs {{game}}",
+      "waitingDescription": "{{name}} has another game version or mod loader. Close the game to update the modpack."
     },
     "updatePackTitle": "Update the modpack of {{name}}?",
     "optionalFiles": {
