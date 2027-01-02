@@ -82,8 +82,9 @@ export const CreateInstancePreview: Component<CreateInstancePreviewProps> = (
         </Show>
       }
     >
-      {/* Flies to the card of the new instance. */}
-      <div ref={props.draft.setPicture}>
+      {/* Flies to the card of the new instance. The own picture is a button too: it takes no
+          press while what it shows is being sent. */}
+      <div ref={props.draft.setPicture} inert={isSending()}>
         <Show
           when={props.draft.icon.url()}
           fallback={
