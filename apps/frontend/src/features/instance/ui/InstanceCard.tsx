@@ -12,6 +12,7 @@ import { type Instance } from '../model/instance';
 import {
   getInstanceCardClass,
   getInstanceCardIconClass,
+  INSTANCE_CARD_SELECTED_CLASS,
   type InstanceCardView,
 } from '../model/instanceCardClass';
 import { getInstanceIconProps } from '../model/instanceIconProps';
@@ -25,6 +26,7 @@ export type InstanceCardProps = {
   view?: InstanceCardView;
   isLoading?: boolean;
   isRunning?: boolean;
+  isSelected?: boolean;
   class?: string;
 };
 
@@ -39,6 +41,7 @@ export const InstanceCard = <T extends ValidComponent = 'button'>(
     'view',
     'isLoading',
     'isRunning',
+    'isSelected',
     'class',
   );
 
@@ -61,7 +64,9 @@ export const InstanceCard = <T extends ValidComponent = 'button'>(
 
   return (
     <Polymorphic
-      class={cn(props.class, getInstanceCardClass(props.view))}
+      class={cn(props.class, getInstanceCardClass(props.view), {
+        [INSTANCE_CARD_SELECTED_CLASS]: props.isSelected,
+      })}
       {...others}
     >
       <InstanceIcon

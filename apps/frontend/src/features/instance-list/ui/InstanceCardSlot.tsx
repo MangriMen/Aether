@@ -15,6 +15,8 @@ import { InstanceControlledCard } from './InstanceControlledCard';
 export type InstanceCardSlotProps = {
   instance: Instance | BrokenInstance;
   view: InstanceCardView;
+  /** Which of the places of the instance this is. */
+  place: string;
   /** A filtered out card is not removed: to build it again takes long enough to be seen. */
   hidden: boolean;
   holdMenu: (id: string) => (isOpen: boolean) => void;
@@ -34,6 +36,7 @@ export const InstanceCardSlot: Component<InstanceCardSlotProps> = (props) => (
       <BrokenInstanceCard
         instance={props.instance}
         view={props.view}
+        place={props.place}
         onMenuOpenChange={props.holdMenu(props.instance.id)}
         onDialogOpenChange={props.holdDialog(props.instance.id)}
       />
@@ -41,6 +44,7 @@ export const InstanceCardSlot: Component<InstanceCardSlotProps> = (props) => (
       <InstanceControlledCard
         instance={props.instance}
         view={props.view}
+        place={props.place}
         onMenuOpenChange={props.holdMenu(props.instance.id)}
         onDialogOpenChange={props.holdDialog(props.instance.id)}
         onNewGroupSaved={props.onNewGroupSaved}

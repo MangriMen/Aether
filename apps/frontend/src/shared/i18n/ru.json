@@ -940,6 +940,15 @@
       "save": "Сохранить"
     },
     "instances": "Инстансы",
+    "selection": {
+      "clear": "Снять выделение",
+      "hidden": "скрыто: {{hidden}}",
+      "label": "Выбранные инстансы",
+      "select": "Выбрать",
+      "selectAll": "Выбрать все ({{total}})",
+      "selectNamed": "Выбрать «{{name}}»",
+      "selected": "Выбрано: {{selected}}"
+    },
     "title": "Главная"
   },
   "logs": {

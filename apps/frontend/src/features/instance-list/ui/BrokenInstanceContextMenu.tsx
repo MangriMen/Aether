@@ -1,4 +1,5 @@
 import type { ContextMenuRootProps } from '@kobalte/core/context-menu';
+import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
 import { omit } from 'solid-js';
@@ -16,6 +17,8 @@ export type BrokenInstanceContextMenuProps = ContextMenuRootProps & {
   onOpenFolder?: () => void;
   onRemove?: () => void;
   disableOpenFolder?: boolean;
+  /** Items of the home page, before the others; an action of theirs goes through it. */
+  extraItems?: (afterMenuClosed: (action: () => void) => void) => JSX.Element;
 };
 
 /** The menu of a damaged instance: only what can be done with one. */
@@ -27,6 +30,7 @@ export const BrokenInstanceContextMenu: Component<
     'onOpenFolder',
     'onRemove',
     'disableOpenFolder',
+    'extraItems',
     'children',
   );
 
@@ -39,6 +43,7 @@ export const BrokenInstanceContextMenu: Component<
     <ContextMenu {...others}>
       {props.children}
       <ContextMenuContent onCloseAutoFocus={chosen.onMenuClosed}>
+        {props.extraItems?.(chosen.defer)}
         <ContextMenuItem
           class='w-full'
           onSelect={props.onOpenFolder}

@@ -1,7 +1,7 @@
 import type { Component } from 'solid-js';
 
 import { useNavigate } from '@solidjs/router';
-import { createMemo } from 'solid-js';
+import { createEffect, createMemo, Show } from 'solid-js';
 
 import type { InstanceCardProps } from '@/features/instance';
 
@@ -17,10 +17,20 @@ import { useInstanceGroupsMenu } from '@/features/instance-groups';
 import { ContextMenuTrigger } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
+import {
+  getPressedState,
+  SELECT_PLACE_ATTRIBUTE,
+  useCardSelection,
+} from '../model/selectionContext';
+import { InstanceSelectMark } from './InstanceSelectMark';
+import { InstanceSelectMenuItem } from './InstanceSelectMenuItem';
+
 export type InstanceControlledCardProps = Pick<
   InstanceCardProps,
   'instance' | 'view'
 > & {
+  /** Which of the places of the instance this is, for the selection. */
+  place?: string;
   /** The menu and the question before a removal live inside the card. */
   onMenuOpenChange?: (isOpen: boolean) => void;
   onDialogOpenChange?: (isOpen: boolean) => void;
@@ -54,6 +64,23 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
     onDialogOpenChange: (isOpen) => props.onDialogOpenChange?.(isOpen),
   });
 
+  const selection = useCardSelection();
+  const place = () => props.place ?? props.instance.id;
+  const isSelected = () => selection.isSelected(props.instance);
+
+  let overlay: HTMLDivElement | undefined;
+  let wrapper: HTMLDivElement | undefined;
+
+  // The buttons over the card go while something is selected: the card takes their focus.
+  createEffect(
+    () => selection.isMode(),
+    (isMode) => {
+      if (isMode && overlay?.contains(document.activeElement)) {
+        wrapper?.querySelector('button')?.focus();
+      }
+    },
+  );
+
   // Under the button it would cover the rows the pointer is going to next; a tile is at the
   // bottom of the page.
   const placement = () => {
@@ -65,19 +92,47 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
   };
 
   return (
-    <div class='group relative' data-flight-scope={props.instance.id}>
+    <div
+      ref={(element: HTMLDivElement) => (wrapper = element)}
+      class='group relative'
+      data-flight-scope={props.instance.id}
+    >
       <InstanceMenu
         instance={props.instance}
         onOpenChange={groupsMenu.onOpenChange}
         onRemoveDialogOpenChange={groupsMenu.onRemoveDialogOpenChange}
         // A tile is of a few instances: no groups are on the page.
-        extraItems={isTile() ? undefined : groupsMenu.extraItems}
+        extraItems={
+          isTile()
+            ? undefined
+            : (afterMenuClosed, isDisabled) => (
+                <>
+                  <InstanceSelectMenuItem
+                    instance={props.instance}
+                    place={place()}
+                    afterMenuClosed={afterMenuClosed}
+                    disabled={isDisabled()}
+                  />
+                  {groupsMenu.extraItems(afterMenuClosed, isDisabled)}
+                </>
+              )
+        }
       >
         <ContextMenuTrigger
           as={InstanceCard}
           data-context-menu-safe='true'
           data-arrow-nav-item=''
-          onClick={goToInstancePage}
+          {...{ [SELECT_PLACE_ATTRIBUTE]: place() }}
+          aria-pressed={getPressedState(selection, props.instance)}
+          isSelected={isSelected()}
+          onClick={(event: MouseEvent) => {
+            if (!selection.press(props.instance, place(), event)) {
+              goToInstancePage();
+            }
+          }}
+          onKeyDown={(event: KeyboardEvent) =>
+            selection.keyDown(event, props.instance, place())
+          }
           isLoading={runningInstanceData()?.isLoading}
           isRunning={runningInstanceData()?.isRunning}
           instance={props.instance}
@@ -87,7 +142,12 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
 
       {/* Lies over the picture, so the button keeps to its corner at any width of the card;
           in a row and in a tile, at the right edge. */}
-      <div class={getInstanceCardOverlayClass(props.view)}>
+      <div
+        ref={(element: HTMLDivElement) => (overlay = element)}
+        class={getInstanceCardOverlayClass(props.view)}
+        // While something is selected a press on the card only marks it.
+        hidden={selection.isMode()}
+      >
         <InstanceActionButton
           class={cn(
             `
@@ -112,6 +172,14 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
           placement={placement()}
         />
       </div>
+
+      <Show when={selection.isEnabled()}>
+        <InstanceSelectMark
+          instance={props.instance}
+          place={place()}
+          view={props.view ?? 'grid'}
+        />
+      </Show>
     </div>
   );
 };

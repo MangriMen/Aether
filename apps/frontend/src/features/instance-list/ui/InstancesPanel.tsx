@@ -20,14 +20,22 @@ import { useCollapsedGroups } from '../lib/useCollapsedGroups';
 import { useHeroBlock } from '../lib/useHeroBlock';
 import { useInstanceArrangement } from '../lib/useInstanceArrangement';
 import { useInstanceFiltering } from '../lib/useInstanceFiltering';
+import { useInstanceSelection } from '../lib/useInstanceSelection';
+import { useSelectionKeys } from '../lib/useSelectionKeys';
+import { useSelectionPlaces } from '../lib/useSelectionPlaces';
 import { useStickyClip } from '../lib/useStickyClip';
 import { useTypeToSearch } from '../lib/useTypeToSearch';
 import { searchQuery, setSearchQuery } from '../model/instanceFilterStore';
 import { isFewCount } from '../model/listMode';
+import {
+  focusPlace,
+  InstanceSelectionContext,
+} from '../model/selectionContext';
 import { InstanceArrangementMenu } from './InstanceArrangementMenu';
 import { InstanceFilters } from './InstanceFilters';
 import { InstanceGrid } from './InstanceGrid';
 import { InstanceHero } from './InstanceHero';
+import { SelectionBar } from './SelectionBar';
 
 export type InstancesPanelProps = Omit<ComponentProps<'div'>, 'ref'> & {
   /** Gets the element that scrolls. */
@@ -114,105 +122,174 @@ export const InstancesPanel: Component<InstancesPanelProps> = (props) => {
     search?.focus();
   };
 
+  const places = useSelectionPlaces(
+    block.hero,
+    filtering.shownIds,
+    items,
+    block.listedIds,
+    collapse.collapsedKeys,
+  );
+  const selection = useInstanceSelection(
+    () => filtering.mode() === 'many',
+    () => {
+      const read = instances.data();
+      const damaged = brokenInstances.data();
+
+      return read && damaged ? [...read, ...damaged] : undefined;
+    },
+    places,
+  );
+
+  let selectionBar: HTMLDivElement | undefined;
+
+  const selectionSummary = () => {
+    const selected = t('home.selection.selected', {
+      selected: selection.visible().length,
+    });
+    const hidden = selection.hiddenCount();
+
+    return hidden > 0
+      ? `${selected} · ${t('home.selection.hidden', { hidden })}`
+      : selected;
+  };
+
+  /** Ends the selection; the focus does not go with the bar. */
+  const leaveSelection = () => {
+    const wasInBar = !!selectionBar?.contains(document.activeElement);
+    const place = selection.lastPlace();
+
+    selection.clear();
+
+    if (wasInBar) {
+      flush();
+      focusPlace(root, place, search);
+    }
+  };
+
+  useSelectionKeys(() => root, selection);
   useTypeToSearch(
     () => root,
     () => (filtering.hasBar() ? search : undefined),
     changeQuery,
+    () => {
+      if (!selection.isMode()) {
+        return false;
+      }
+
+      leaveSelection();
+      return true;
+    },
   );
 
   return (
-    <div
-      ref={(element: HTMLDivElement) => {
-        root = element;
-        props.scrollerRef?.(element);
-      }}
-      // The one that scrolls.
-      class={cn(
-        `
+    <InstanceSelectionContext value={selection}>
+      <div
+        ref={(element: HTMLDivElement) => {
+          root = element;
+          props.scrollerRef?.(element);
+        }}
+        // The one that scrolls.
+        class={cn(
+          `
           min-h-0 -mr-(--scrollbar-size) flex flex-col overflow-y-auto
           scrollbar-gutter-stable
         `,
-        props.class,
-      )}
-      {...others}
-    >
-      <Show when={block.hero()}>
-        {(instance) => (
-          <InstanceHero
-            ref={block.setElement}
-            isLarge={isFew()}
-            // By its id: another one may be held in the block by its menu.
-            isPinned={instance().id === pinned.data()}
-            instance={instance()}
-            onMenuOpenChange={block.holdMenu(instance().id)}
-            onDialogOpenChange={block.holdDialog(instance().id)}
-            onNewGroupSaved={showMyGroups}
-          />
+          props.class,
         )}
-      </Show>
-      {/* Always there, so that the cut under it is counted from the start. */}
-      <div
-        ref={(element: HTMLDivElement) => (bar = element)}
-        data-flight-cover=''
-        class={cn('top-0 sticky z-10', { 'pb-4': filtering.hasBar() })}
+        {...others}
       >
-        <Show when={filtering.hasBar()}>
-          <InstanceFilters
-            targets={filtering.targets()}
-            filters={filtering.filters()}
-            query={searchQuery()}
-            onFiltersChange={(filters) =>
-              changeFound(() => filtering.setFilters(filters))
-            }
-            onQueryChange={changeQuery}
-            onReset={resetAndFocus}
-            inputRef={(element) => (search = element)}
-          >
-            <InstanceArrangementMenu
-              arrangement={applied()}
-              onChange={(change) => flip(() => changeArrangement(change))}
-              hasGroups={!!groups.data()?.length}
-              onNewGroup={() =>
-                showInstanceGroupDialog({ onSaved: showMyGroups })
-              }
+        <Show when={block.hero()}>
+          {(instance) => (
+            <InstanceHero
+              ref={block.setElement}
+              isLarge={isFew()}
+              // By its id: another one may be held in the block by its menu.
+              isPinned={instance().id === pinned.data()}
+              instance={instance()}
+              onMenuOpenChange={block.holdMenu(instance().id)}
+              onDialogOpenChange={block.holdDialog(instance().id)}
+              onNewGroupSaved={showMyGroups}
             />
-          </InstanceFilters>
+          )}
+        </Show>
+        {/* Always there, so that the cut under it is counted from the start. */}
+        <div
+          ref={(element: HTMLDivElement) => (bar = element)}
+          data-flight-cover=''
+          class={cn('top-0 sticky z-10', { 'pb-4': filtering.hasBar() })}
+        >
+          <Show when={filtering.hasBar()}>
+            <InstanceFilters
+              targets={filtering.targets()}
+              filters={filtering.filters()}
+              query={searchQuery()}
+              onFiltersChange={(filters) =>
+                changeFound(() => filtering.setFilters(filters))
+              }
+              onQueryChange={changeQuery}
+              onReset={resetAndFocus}
+              inputRef={(element) => (search = element)}
+            >
+              <InstanceArrangementMenu
+                arrangement={applied()}
+                onChange={(change) => flip(() => changeArrangement(change))}
+                hasGroups={!!groups.data()?.length}
+                onNewGroup={() =>
+                  showInstanceGroupDialog({ onSaved: showMyGroups })
+                }
+              />
+            </InstanceFilters>
+          </Show>
+        </div>
+        {/* Always there, so that a change of its text is read out. */}
+        <span role='status' class='sr-only'>
+          {filtering.shownIds().size < filtering.targets().length
+            ? t('home.filters.found', { count: filtering.shownIds().size })
+            : undefined}
+        </span>
+        <InstanceGrid
+          gridRef={(element) => (grid = element)}
+          instances={instances}
+          brokenInstances={brokenInstances}
+          items={items()}
+          view={view()}
+          shownIds={block.listedIds()}
+          collapsedKeys={collapse.collapsedKeys()}
+          isSearching={filtering.isSearching()}
+          onToggleGroup={(groupKey) => flip(() => collapse.toggle(groupKey))}
+          // Room to stay scrolled where it is, however few are found.
+          keepsHeight={!!block.hero() && filtering.isSearching()}
+          isEmpty={filtering.mode() === 'empty'}
+          isFew={isFew()}
+          // Only when both lists have answered: a failed one shows its error instead.
+          isNothingFound={
+            filtering.hasBar() &&
+            filtering.isComplete() &&
+            filtering.shownIds().size === 0
+          }
+          onReset={resetAndFocus}
+          holdMenu={filtering.holdMenu}
+          holdDialog={filtering.holdDialog}
+          onNewGroupSaved={showMyGroups}
+          getFocusFallback={() => search}
+          isGrouping={isGrouping()}
+          onRetryGroups={isGroupingFailed() ? groups.refetch : undefined}
+          hasBottomBar={selection.isMode()}
+        />
+        {/* Always there, so that a change of its text is read out. */}
+        <span role='status' class='sr-only'>
+          {selection.isMode() ? selectionSummary() : undefined}
+        </span>
+        {/* In the page: Escape and Ctrl+A are listened to only there. */}
+        <Show when={selection.isMode()}>
+          <SelectionBar
+            ref={(element) => (selectionBar = element)}
+            selection={selection}
+            summary={selectionSummary()}
+            onClose={leaveSelection}
+          />
         </Show>
       </div>
-      {/* Always there, so that a change of its text is read out. */}
-      <span role='status' class='sr-only'>
-        {filtering.shownIds().size < filtering.targets().length
-          ? t('home.filters.found', { count: filtering.shownIds().size })
-          : undefined}
-      </span>
-      <InstanceGrid
-        gridRef={(element) => (grid = element)}
-        instances={instances}
-        brokenInstances={brokenInstances}
-        items={items()}
-        view={view()}
-        shownIds={block.listedIds()}
-        collapsedKeys={collapse.collapsedKeys()}
-        isSearching={filtering.isSearching()}
-        onToggleGroup={(groupKey) => flip(() => collapse.toggle(groupKey))}
-        // Room to stay scrolled where it is, however few are found.
-        keepsHeight={!!block.hero() && filtering.isSearching()}
-        isEmpty={filtering.mode() === 'empty'}
-        isFew={isFew()}
-        // Only when both lists have answered: a failed one shows its error instead.
-        isNothingFound={
-          filtering.hasBar() &&
-          filtering.isComplete() &&
-          filtering.shownIds().size === 0
-        }
-        onReset={resetAndFocus}
-        holdMenu={filtering.holdMenu}
-        holdDialog={filtering.holdDialog}
-        onNewGroupSaved={showMyGroups}
-        getFocusFallback={() => search}
-        isGrouping={isGrouping()}
-        onRetryGroups={isGroupingFailed() ? groups.refetch : undefined}
-      />
-    </div>
+    </InstanceSelectionContext>
   );
 };

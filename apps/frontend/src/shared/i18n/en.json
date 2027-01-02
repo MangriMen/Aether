@@ -940,6 +940,15 @@
       "save": "Save"
     },
     "instances": "Instances",
+    "selection": {
+      "clear": "Clear selection",
+      "hidden": "hidden: {{hidden}}",
+      "label": "Selected instances",
+      "select": "Select",
+      "selectAll": "Select all ({{total}})",
+      "selectNamed": "Select “{{name}}”",
+      "selected": "Selected: {{selected}}"
+    },
     "title": "Home"
   },
   "logs": {

@@ -12,6 +12,7 @@ import { getBrokenMessage, type BrokenInstance } from '../model/brokenInstance';
 import {
   getInstanceCardClass,
   getInstanceCardIconClass,
+  INSTANCE_CARD_SELECTED_CLASS,
   type InstanceCardView,
 } from '../model/instanceCardClass';
 import { InstanceIcon } from './InstanceIcon';
@@ -19,6 +20,7 @@ import { InstanceIcon } from './InstanceIcon';
 export type BrokenInstanceTileProps = {
   instance: BrokenInstance;
   view?: InstanceCardView;
+  isSelected?: boolean;
   class?: string;
 };
 
@@ -32,7 +34,7 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
 ) => {
   const merged = merge({ as: 'button' }, props);
 
-  const others = omit(merged, 'instance', 'view', 'class');
+  const others = omit(merged, 'instance', 'view', 'isSelected', 'class');
 
   const [{ t }] = useTranslation();
 
@@ -51,7 +53,9 @@ export const BrokenInstanceTile = <T extends ValidComponent = 'button'>(
 
   return (
     <CombinedTooltip
-      class={cn(props.class, getInstanceCardClass(props.view))}
+      class={cn(props.class, getInstanceCardClass(props.view), {
+        [INSTANCE_CARD_SELECTED_CLASS]: props.isSelected,
+      })}
       placement={placement()}
       label={
         <div class='max-w-64 gap-0.5 flex flex-col'>
