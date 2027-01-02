@@ -5,7 +5,7 @@ import type * as Errors from '@/features/errors';
 import type * as Ipc from '@/platform/ipc';
 
 import { closeDialog, GlobalDialogRenderer } from '@/shared/dialogs';
-import { button, group } from '@/test/dom';
+import { button, group, isBlocked } from '@/test/dom';
 import { setupQueryTest } from '@/test/queryTest';
 import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 
@@ -321,7 +321,7 @@ describe('JavaVersionsTable test button', () => {
     testButton().click();
 
     await showsResult('Testing');
-    expect(testButton('Testing').disabled).toBe(true);
+    expect(isBlocked(testButton('Testing'))).toBe(true);
     testButton('Testing').click();
     await letMutationsRun();
 

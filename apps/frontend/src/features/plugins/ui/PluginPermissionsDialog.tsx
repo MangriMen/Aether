@@ -129,7 +129,7 @@ const PluginPermissionsBody: Component<
         <Show when={canDecline()}>
           <Button
             variant='secondary'
-            disabled={!canConfirm() || isPending()}
+            disabled={!canConfirm() || (isPending() && !isDecline())}
             loading={isPending() && isDecline()}
             onClick={() => void confirmWith(answer(true))}
           >
@@ -139,7 +139,7 @@ const PluginPermissionsBody: Component<
         {/* Beside the narrower way to say yes, the wider one does not stand out. */}
         <Button
           variant={canDecline() ? 'secondary' : 'default'}
-          disabled={!canConfirm() || isPending()}
+          disabled={!canConfirm() || (isPending() && isDecline())}
           loading={isPending() && !isDecline()}
           onClick={() => void confirm()}
         >

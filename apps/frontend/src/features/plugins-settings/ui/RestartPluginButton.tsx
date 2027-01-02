@@ -29,7 +29,7 @@ export const RestartPluginButton: Component<RestartPluginButtonProps> = (
       class={props.class}
       leadingIcon={IconMdiRestart}
       loading={reloadPlugin.isPending}
-      disabled={props.disabled || reloadPlugin.isPending}
+      disabled={props.disabled}
       onClick={() => reloadPlugin.mutate(props.pluginId)}
     >
       {t('plugin.restart')}

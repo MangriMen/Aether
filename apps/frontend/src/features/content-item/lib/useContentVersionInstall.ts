@@ -61,7 +61,8 @@ export const useContentVersionInstall = (
     const current = version();
     const currentItem = item();
 
-    if (!current || !currentItem) {
+    // The button of an installed version can be pressed: it keeps the focus after its install.
+    if (!current || !currentItem || isCurrentVersionInstalled()) {
       return;
     }
 

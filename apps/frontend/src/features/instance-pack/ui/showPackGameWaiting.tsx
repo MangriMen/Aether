@@ -53,7 +53,7 @@ export const showPackGameWaiting = ({
         variant='secondary'
         class='w-fit'
         disabled={isBlocked()}
-        busy={isListing()}
+        loading={isListing()}
         onClick={onUpdate}
       >
         {t('common.update')}

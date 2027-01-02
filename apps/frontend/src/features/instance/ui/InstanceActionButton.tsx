@@ -84,7 +84,7 @@ export const InstanceActionButton: Component<InstanceActionButtonProps> = (
         label={playLabel()}
         aria-label={playName()}
         loading={isBusy()}
-        disabled={control() === 'blocked'}
+        disabled={control() === 'blocked' && !isBusy()}
         data-flight={flight()}
         onClick={handleLaunch}
         {...others}

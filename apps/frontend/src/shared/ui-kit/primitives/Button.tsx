@@ -1,5 +1,5 @@
 import type { PolymorphicProps } from '@kobalte/core/polymorphic';
-import type { JSX, ValidComponent } from '@solidjs/web';
+import type { ComponentProps, JSX, ValidComponent } from '@solidjs/web';
 import type { VariantProps } from 'class-variance-authority';
 import type { Component } from 'solid-js';
 
@@ -9,6 +9,8 @@ import { cva } from 'class-variance-authority';
 import { omit } from 'solid-js';
 
 import { cn } from '@/shared/utils';
+
+import { createLoadingClick } from '../lib/createLoadingClick';
 
 /**
  * The focus ring of a filled control: a double line at its edge, drawn inside so that a scrolling
@@ -30,6 +32,7 @@ const buttonVariants = cva(
     transition-[color,background-color,border-color,text-decoration-color,fill,stroke,filter,opacity,padding]
     focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset
     disabled:cursor-not-allowed disabled:opacity-50
+    aria-disabled:cursor-not-allowed aria-disabled:opacity-50
   `,
   {
     variants: {
@@ -116,12 +119,8 @@ const buttonVariants = cva(
 type ButtonProps<T extends ValidComponent = 'button'> =
   ButtonPrimitive.ButtonRootProps<T> &
     VariantProps<typeof buttonVariants> & {
+      /** Takes no presses but keeps the focus, unless it is `disabled` as well. */
       loading?: boolean;
-      /**
-       * `loading` that keeps the focus, for a dialog that opens after the wait and gives it back
-       * here. A press still comes through: the caller ignores it.
-       */
-      busy?: boolean;
       leadingIcon?: Component;
       trailingIcon?: Component;
       class?: string | undefined;
@@ -132,16 +131,21 @@ const Button = <T extends ValidComponent = 'button'>(
   props: PolymorphicProps<T, ButtonProps<T>>,
 ) => {
   const others = omit(
-    props as ButtonProps,
+    props as ComponentProps<'button'> & ButtonProps,
     'variant',
     'size',
     'loading',
-    'busy',
     'leadingIcon',
     'trailingIcon',
-    'disabled',
     'class',
     'children',
+    'aria-disabled',
+    'onClick',
+  );
+
+  const handleClick = createLoadingClick(
+    () => props.loading,
+    () => (props as ComponentProps<'button'>).onClick,
   );
 
   return (
@@ -150,17 +154,16 @@ const Button = <T extends ValidComponent = 'button'>(
         'relative',
         buttonVariants({ variant: props.variant, size: props.size }),
         {
-          'animate-pulse-border delay-200': props.loading || props.busy,
-          'cursor-not-allowed opacity-50': props.busy,
+          'animate-pulse-border delay-200': props.loading,
         },
         props.class,
       )}
       style={{
         '--pulse-color': 'var(--foreground)',
       }}
-      disabled={props.disabled || props.loading}
-      aria-busy={props.busy ? 'true' : undefined}
-      aria-disabled={props.busy ? 'true' : undefined}
+      aria-busy={props.loading ? 'true' : undefined}
+      aria-disabled={props.loading ? 'true' : props['aria-disabled']}
+      onClick={handleClick}
       {...others}
     >
       <Dynamic component={props.leadingIcon} />

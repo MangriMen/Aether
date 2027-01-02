@@ -62,14 +62,15 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
 
   return (
     <>
-      <Show when={!hasChecked()}>
+      {/* One button before the check and after it, so that the focus stays on it. */}
+      <Show when={!latestTag()}>
         <Button
           size='sm'
+          variant={hasChecked() ? 'ghost' : 'default'}
           onClick={handleCheckUpdates}
-          disabled={isChecking()}
-          loading={isChecking()}
+          loading={hasChecked() ? checkUpdates.isPending : isChecking()}
         >
-          {t('plugins.checkUpdates')}
+          {hasChecked() ? t('plugins.upToDate') : t('plugins.checkUpdates')}
         </Button>
       </Show>
 
@@ -77,22 +78,10 @@ export const PluginUpdateButton: Component<PluginUpdateButtonProps> = (
         <Button
           size='sm'
           onClick={handleUpdate}
-          disabled={checkUpdates.isPending || isBusy()}
+          disabled={checkUpdates.isPending || (isBusy() && !isUpdating())}
           loading={isUpdating()}
         >
           {t('plugins.update')}
-        </Button>
-      </Show>
-
-      <Show when={hasChecked() && !latestTag()}>
-        <Button
-          size='sm'
-          variant='ghost'
-          onClick={handleCheckUpdates}
-          disabled={checkUpdates.isPending}
-          loading={checkUpdates.isPending}
-        >
-          {t('plugins.upToDate')}
         </Button>
       </Show>
     </>

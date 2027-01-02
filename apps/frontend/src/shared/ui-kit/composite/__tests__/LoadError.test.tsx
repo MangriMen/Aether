@@ -56,7 +56,9 @@ describe('LoadError', () => {
 
     document.querySelector('button')!.click();
 
-    expect(document.querySelector('button')!.disabled).toBe(true);
+    expect(
+      document.querySelector('button')!.getAttribute('aria-disabled'),
+    ).toBe('true');
     expect(onRetry).not.toHaveBeenCalled();
   });
 });

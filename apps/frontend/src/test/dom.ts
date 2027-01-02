@@ -13,6 +13,10 @@ export const button = (root: ParentNode, name: string) =>
     (element) => nameOf(element) === name,
   );
 
+/** Whether it takes no presses, with the focus dropped (`disabled`) or kept (`aria-disabled`). */
+export const isBlocked = (element: HTMLButtonElement | null | undefined) =>
+  element?.disabled || element?.getAttribute('aria-disabled') === 'true';
+
 /** The group labelled `name` by `aria-label`. */
 export const group = (root: ParentNode, name: string) =>
   root.querySelector<HTMLElement>(`[role="group"][aria-label="${name}"]`);

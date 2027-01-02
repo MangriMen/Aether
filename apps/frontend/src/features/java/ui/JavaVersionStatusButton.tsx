@@ -78,13 +78,19 @@ export const JavaVersionStatusButton: Component<
   const variant = createMemo(() => VARIANT_MAP[ui.uiStatus()] || 'secondary');
 
   const isDisabled = createMemo(
-    () =>
-      props.disabled ||
-      props.isInstalling ||
-      testingStatus() === 'testing' ||
-      ui.isCoolingDown() ||
-      isPathEmpty(),
+    () => props.disabled || props.isInstalling || isPathEmpty(),
   );
+
+  // After a press of the button itself, so not `disabled`: that would drop the focus.
+  const isWaiting = createMemo(
+    () => testingStatus() === 'testing' || ui.isCoolingDown(),
+  );
+
+  const handleClick = () => {
+    if (!isWaiting()) {
+      void ui.handleTriggerTest();
+    }
+  };
 
   const tooltipLabel = createMemo(() => {
     if (props.isInstalling) {
@@ -103,9 +109,10 @@ export const JavaVersionStatusButton: Component<
       as={Button}
       class={cn('w-full', props.class)}
       variant={variant()}
-      onClick={ui.handleTriggerTest}
+      onClick={handleClick}
       loading={ui.uiStatus() === 'testing'}
       disabled={isDisabled()}
+      aria-disabled={isWaiting() ? 'true' : undefined}
       leadingIcon={() => (
         <StatusIcon
           status={ui.uiStatus()}

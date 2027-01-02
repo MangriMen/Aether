@@ -147,7 +147,7 @@ export const InstanceControlledCard: Component<InstanceControlledCardProps> = (
               'opacity-0 group-hover:opacity-100 focus-within:opacity-100':
                 !isTile(),
               // Of a not installed instance it stays faded, where it is in sight.
-              'disabled:opacity-90': !isNotInstalled(),
+              'disabled:opacity-90 aria-disabled:opacity-90': !isNotInstalled(),
               // By name: a disabled button has an opacity of its own, which would show it.
               'disabled:opacity-0 group-hover:disabled:opacity-90':
                 isHiddenTillHover(),

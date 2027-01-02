@@ -184,7 +184,7 @@ const PluginUpdateBody: Component<{
         <Button
           variant={isRisky() ? 'warning' : 'default'}
           leadingIcon={isRisky() ? IconMdiAlertOutline : undefined}
-          disabled={!canConfirm() || updatePlugin.isPending}
+          disabled={!canConfirm()}
           loading={updatePlugin.isPending}
           onClick={() => void confirm()}
         >

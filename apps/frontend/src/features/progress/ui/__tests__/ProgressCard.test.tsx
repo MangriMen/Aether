@@ -2,6 +2,7 @@ import { render } from '@solidjs/web';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider, LOCALE_RESOURCES, LOCALES } from '@/shared/i18n';
+import { isBlocked } from '@/test/dom';
 
 import type { ProgressEvent } from '../../model/progressEvent';
 
@@ -83,7 +84,7 @@ describe('ProgressCard', () => {
     const container = mount(make({ cancel: 'requested' }));
 
     await expect.poll(() => container.textContent).toContain('Cancelling…');
-    expect(button(container)?.disabled).toBe(true);
+    expect(isBlocked(button(container))).toBe(true);
   });
 
   it('keeps the button disabled once the work can no longer stop', async () => {

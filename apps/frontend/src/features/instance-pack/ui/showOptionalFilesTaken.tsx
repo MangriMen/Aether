@@ -41,7 +41,7 @@ export const showOptionalFilesTaken = ({
         variant='secondary'
         class='w-fit'
         disabled={isBlocked()}
-        busy={isListing()}
+        loading={isListing()}
         onClick={onChoose}
       >
         {t('instance.optionalFiles.choose')}
