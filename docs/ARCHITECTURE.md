@@ -185,7 +185,7 @@ Whether a legacy store has been migrated is decided only by an explicit mark: a 
 ### 10.5. What hangs on an instance row
 
 - Groups are tables of their own (`instance_groups`, `instance_group_members`), not a field of `Instance`: an instance is written whole, so any write of it would overwrite the membership.
-- Membership and the pin (`pinned_instance`) go with the instance by cascade, because a new instance with the same name can get the id of a removed one. For the same reason a migration must not rebuild `instances` with `DROP TABLE`, which would wipe every table that cascades from it; use `ADD COLUMN`.
+- Membership and the pin (`pinned_instance`) go with the instance by cascade, because a new instance with the same name can get the id of a removed one. For the same reason a migration must not rebuild `instances` with `DROP TABLE`, which would wipe every table that cascades from it; use `ADD COLUMN`. The frontend's groups query sits under the instance list key for that reason too: a new instance must not show up in the cached groups of a removed one.
 - `instance_groups.name_key`, which keeps names unique, is lowercased in Rust: SQLite's `NOCASE` folds only ASCII, not Cyrillic.
 - An edit of a group sends what to add and remove, not the whole member list, so a check in the instance menu and the group dialog do not overwrite each other.
 
@@ -206,10 +206,10 @@ A URL that comes from a plugin, from provider metadata or from Markdown is fetch
 ### 11.3. Plugin consent
 
 - What the user agreed a plugin may do is kept in the database, outside the plugin's folder: swapping files cannot widen its access. The core checks it when a plugin is enabled, reloaded or started with the app.
-- An archive's sha256 proves it is the file that was previewed, not that the user agreed: every install or update takes the expected hash, and the UI shows the permissions on every path.
+- An archive's sha256 proves it is the file that was previewed, not that the user agreed to its permissions: so every install or update takes the expected hash, and each such flow in the UI shows the preview first.
 - "Always allow" for a command is bound to the plugin build and to the whole run: Java, options, working folder, every argument, the jar, the files the arguments name and the jars and libraries in the working folder. The jar alone is not enough, a swapped one next to it would run foreign code. What cannot be checked can only be allowed once. Arguments are stored as a hash, as a pack URL can hold a token.
-- Revoking goes by the command hash, without the file hashes: a stale settings page would otherwise silently revoke nothing.
-- A denial is kept in memory with its time. If the user has since started something the command is for, they are asked again.
+- Revoking an approval matches only the hash of the command line (Java, folder, arguments), not of the files: a settings page opened before the files changed would otherwise silently revoke nothing.
+- A denial is kept in memory until the plugin is stopped. An action the user starts after it, such as an update or a launch of the instance the command works on, asks again.
 
 ### 11.4. Plugin source and version
 
@@ -268,7 +268,7 @@ A DTO carries the error code, typed arguments (id, path, URL without query, vers
 - A record (`pack_files`) answers three different questions: `installed_by`, which plan may replace or remove the file; `install_reason`, whether the user chose it or the launcher added it; `update` with its provider, what content it is.
 - Dependencies are installed by the same plan as the mod (one progress bar, cancellation and rollback), but each is recorded under its own content: otherwise updating the mod would remove them as files it no longer has.
 - `install_reason` is written at install time, as it cannot be reconstructed later.
-- A file linked by its hash is recorded under the provider chosen for its platform in the settings, not the one asked: an install would not recognise it and would add a second copy. Reading and network run without the lock; the record is written under it, after rechecking the file's size and modification time.
+- A file linked by its hash is recorded under the provider chosen for its platform in the settings, not the one that identified it: otherwise an install would not recognise the file and would add a second copy. Reading and network run without the lock; the record is written under it, after rechecking the file's size and modification time.
 - Only one file of a project is linked, since a version change replaces every file of the project. A mod for another loader is not linked either: the dependency search trusts a record and would not install the right build.
 - A linked file with no owner is marked as chosen by the user, so a pack update does not add its own copy. Not so when it may be the pack's, for instance one installed before owners were recorded.
 
@@ -277,7 +277,6 @@ A DTO carries the error code, typed arguments (id, path, URL without query, vers
 ## 14. Interface
 
 - The cube and the island of an instance are drawn from `instances.cube_seed`, or from the `id` when it is `NULL`. Any change to the generation changes the worlds users already know.
-- Software rendering cannot be told by the frame rate: the processor keeps up at the cost of its cores. Where the renderer's name does not give it away, the time of a few island frames is measured once.
+- Software rendering can keep a normal frame rate by loading the processor's cores, so the rate does not reveal it. It is told by the renderer's name or, where the name is hidden (WebKitGTK), by timing the draw of a few whole islands, once.
 - WebKitGTK can take the app down during a page flight, and the app cannot tell in advance: a mark is set for the flight, and one found at the next start turns flights off.
-- The query of groups sits under the instance list key, so what refreshes the list refreshes the groups: a new instance with the id of a removed one must not appear in its groups.
-- Checks in the "Groups" menu of an instance are a draft, sent once the menu and the removal question are closed: both live inside the card, which may leave the page with its group.
+- Checks in the "Groups" menu of an instance are a draft, sent once both the menu and the confirmation of removing the instance are closed. Both belong to the card: unchecking a group at once would remove the card from that group's section, and them with it.
