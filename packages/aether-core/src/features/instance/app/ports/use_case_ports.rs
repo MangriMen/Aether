@@ -11,6 +11,7 @@ use crate::features::instance::app::{
     ContentGetParams, ContentGetVersionParams, ContentListVersionsParams, ContentProviderEntry,
     ContentSearchCapabilitiesParams, EditInstance, EditInstanceIcon, ImportContent, ImportInstance,
     LinkContentSources, LinkedContentSources, PackCopy, PackFileChoice, PackUpdate, RemoveContent,
+    UnlinkContentSource,
 };
 use crate::features::instance::domain::{
     BrokenInstance, ContentFileView, ContentItem, ContentPath, ContentVersion, CreatedInstance,
@@ -332,6 +333,12 @@ pub trait LinkContentSourcesUseCasePort: Send + Sync {
         &self,
         input: LinkContentSources,
     ) -> Result<LinkedContentSources, InstanceError>;
+}
+
+/// Takes the source away from a file of an instance: its records change, the file does not.
+#[async_trait]
+pub trait UnlinkContentSourceUseCasePort: Send + Sync {
+    async fn execute(&self, input: UnlinkContentSource) -> Result<(), InstanceError>;
 }
 
 /// Carries out an [`InstallPlan`]: the one path for installing

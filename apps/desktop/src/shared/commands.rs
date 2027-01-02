@@ -92,6 +92,7 @@ macro_rules! instance_commands {
             disable_contents,
             find_content_dependents,
             link_content_sources,
+            unlink_content_source,
             remove_contents,
             list_content_providers,
             search_content,

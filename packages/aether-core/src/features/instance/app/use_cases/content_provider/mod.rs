@@ -17,6 +17,7 @@ mod plan_overrides;
 mod platform_provider;
 mod preview_content_install;
 mod search_content;
+mod unlink_content_source;
 
 pub use check_content_compatibility::*;
 pub use choose_pack_files::*;
@@ -32,3 +33,4 @@ pub use list_pack_files::*;
 pub use list_providers::*;
 pub use preview_content_install::*;
 pub use search_content::*;
+pub use unlink_content_source::*;

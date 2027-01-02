@@ -17,8 +17,8 @@ use crate::{
 /// Removing, importing, and removing the instance itself take it for the whole operation and
 /// wait as well, so none of them interleaves with a plan or rolls one back onto its result.
 /// Enabling or disabling content waits only for a while (it is quick, and reachable from a
-/// plugin); launching takes the lock only to start the game, and refuses to wait: an instance
-/// whose content is being changed is still installing.
+/// plugin), and so does unlinking a file from its source; launching takes the lock only to start
+/// the game, and refuses to wait: an instance whose content is being changed is still installing.
 ///
 /// Every lock also holds a lease of the shared [`ActivityGate`]. Pausing all of them at once
 /// belongs to that gate, which the composition root hands in ([`Self::with_gate`]): while the

@@ -52,7 +52,8 @@ use crate::features::{
         RemoveBrokenInstanceUseCasePort, RemoveContentUseCase, RemoveContentUseCasePort,
         RemoveInstanceGroupUseCase, RemoveInstanceGroupUseCasePort, RemoveInstanceUseCase,
         RemoveInstanceUseCasePort, SearchContentUseCase, SearchContentUseCasePort,
-        StopInstanceUseCase, StopInstanceUseCasePort, TrackedContentInstall, UnpinInstanceUseCase,
+        StopInstanceUseCase, StopInstanceUseCasePort, TrackedContentInstall,
+        UnlinkContentSourceUseCase, UnlinkContentSourceUseCasePort, UnpinInstanceUseCase,
         UnpinInstanceUseCasePort, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
     },
     java::{
@@ -1155,6 +1156,14 @@ impl ContentProviderPort for AetherContainer {
             self.install_cancellations.clone(),
             self.progress_service(),
             self.event_emitter(),
+        ))
+    }
+    fn unlink_content_source_use_case(&self) -> Arc<dyn UnlinkContentSourceUseCasePort> {
+        Arc::new(UnlinkContentSourceUseCase::new(
+            self.event_emitter(),
+            self.storage().instance_storage.clone(),
+            self.storage().pack_storage.clone(),
+            self.instance_locks.clone(),
         ))
     }
     fn install_plan_executor(&self) -> Arc<dyn InstallPlanExecutorPort> {

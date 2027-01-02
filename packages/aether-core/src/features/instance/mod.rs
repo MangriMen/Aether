@@ -81,9 +81,10 @@ pub use app::{
     RemoveBrokenInstanceUseCasePort, RemoveContent, RemoveContentUseCase, RemoveContentUseCasePort,
     RemoveInstanceGroupUseCase, RemoveInstanceGroupUseCasePort, RemoveInstanceUseCase,
     RemoveInstanceUseCasePort, SearchContentUseCase, SearchContentUseCasePort, StopInstanceUseCase,
-    StopInstanceUseCasePort, TrackedContentInstall, UnpinInstanceUseCase, UnpinInstanceUseCasePort,
-    UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater, remove_plan_leftovers,
-    reset_stuck_install_stages,
+    StopInstanceUseCasePort, TrackedContentInstall, UnlinkContentSource,
+    UnlinkContentSourceUseCase, UnlinkContentSourceUseCasePort, UnpinInstanceUseCase,
+    UnpinInstanceUseCasePort, UpdateInstanceUseCase, UpdateInstanceUseCasePort, Updater,
+    remove_plan_leftovers, reset_stuck_install_stages,
 };
 
 // Used inside the crate only.
