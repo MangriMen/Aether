@@ -3,10 +3,11 @@ import type { Component } from 'solid-js';
 
 import IconMdiDelete from '~icons/mdi/delete';
 import IconMdiMore from '~icons/mdi/dots-vertical';
-import { omit } from 'solid-js';
+import { omit, Show } from 'solid-js';
 
 import {
   getContentFileTitle,
+  isLocalContentFile,
   useDisableContents,
   useEnableContents,
   useRemoveContents,
@@ -24,10 +25,12 @@ import {
   Switch,
   SwitchControl,
   SwitchThumb,
+  useAfterMenuClosed,
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
 import { useConfirmRemoveContents } from '../lib/useConfirmRemoveContents';
+import { useUnlinkSource } from '../lib/useUnlinkSource';
 
 export type ContentActionsProps = ComponentProps<'div'> & {
   instanceId: string;
@@ -73,6 +76,17 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
     }
   };
 
+  const unlinkSource = useUnlinkSource();
+  // The question must open after the menu: it gives the focus to its button as it goes.
+  const chosen = useAfterMenuClosed();
+
+  const handleUnlinkSource = () => {
+    const id = props.instanceId;
+    const content = props.content;
+
+    chosen.defer(() => void unlinkSource(id, content));
+  };
+
   const handleShowFile = () => {
     void revealContentFile({
       id: props.instanceId,
@@ -114,10 +128,15 @@ export const ContentActions: Component<ContentActionsProps> = (props) => {
           icon={IconMdiMore}
           aria-label={t('common.moreActions')}
         />
-        <DropdownMenuContent>
+        <DropdownMenuContent onCloseAutoFocus={chosen.onMenuClosed}>
           <DropdownMenuItem onSelect={handleShowFile}>
             {t('instance.showFile')}
           </DropdownMenuItem>
+          <Show when={!isLocalContentFile(props.content)}>
+            <DropdownMenuItem onSelect={handleUnlinkSource}>
+              {t('instance.unlinkSource.action')}
+            </DropdownMenuItem>
+          </Show>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

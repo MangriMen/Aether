@@ -4,6 +4,7 @@ import { createStore, flush } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ContentFile } from '@/features/content';
+import type * as Instances from '@/features/instance';
 
 import {
   RunningInstancesContext,
@@ -18,6 +19,13 @@ import { letMutationsRun, waitUntil } from '@/test/waitUntil';
 const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   dependents: vi.fn(),
+  unlink: vi.fn(),
+  packInfo: vi.fn(),
+}));
+
+vi.mock('@/features/instance', async (importOriginal) => ({
+  ...(await importOriginal<typeof Instances>()),
+  useInstance: () => ({ data: () => ({ packInfo: mocks.packInfo() }) }),
 }));
 
 vi.mock('@/platform/ipc', async (importOriginal) => {
@@ -28,6 +36,7 @@ vi.mock('@/platform/ipc', async (importOriginal) => {
     instanceCommands: {
       ...actual.instanceCommands,
       findContentDependents: mocks.dependents,
+      unlinkContentSource: mocks.unlink,
     },
   };
 });
@@ -77,6 +86,7 @@ const content = {
 } as unknown as ContentFile;
 
 let dispose: (() => void) | undefined;
+let showInRow: (file: ContentFile) => void;
 let setRunning: (id: string, isRunning: boolean) => void;
 
 const buttonByText = (text: string) =>
@@ -90,9 +100,21 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue({ contentPaths: [], isComplete: true });
 
+  mocks.unlink.mockReset().mockResolvedValue(null);
+  mocks.packInfo.mockReset();
+
   const [state, setState] = createStore<RunningInstancesContextValue[0]>({
     instances: {},
   });
+  // A store, as a row of the table has: its file changes under the same object.
+  const [row, setRow] = createStore({ file: { ...content } });
+
+  showInRow = (file) => {
+    setRow((draft) => {
+      Object.assign(draft.file, file);
+    });
+    flush();
+  };
 
   setRunning = (id, isRunning) => {
     setState((draft) => {
@@ -108,7 +130,7 @@ beforeEach(() => {
       <QueryClientProvider client={new QueryClient()}>
         <I18nProvider resources={LOCALE_RESOURCES} fallbackLocale={LOCALES.En}>
           <RunningInstancesContext value={runningInstancesValue(state)}>
-            <ContentActions instanceId='inst' content={content} />
+            <ContentActions instanceId='inst' content={row.file} />
             <GlobalDialogRenderer />
           </RunningInstancesContext>
         </I18nProvider>
@@ -286,5 +308,109 @@ describe('ContentActions remove', () => {
     await letMutationsRun();
 
     expect(mocks.remove).not.toHaveBeenCalled();
+  });
+});
+
+describe('ContentActions unlink source', () => {
+  // Linked to a plugin which is gone, so nothing is known about the project.
+  const linked = {
+    ...content,
+    updateProviderId: { pluginId: 'gone', capabilityId: 'gone' },
+  } as ContentFile;
+
+  const press = (element: Element, type: string) =>
+    element.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 }));
+
+  const menuItem = (name: string) =>
+    [...document.querySelectorAll('[role="menuitem"]')].find(
+      (element) => element.textContent?.trim() === name,
+    );
+
+  const openMenu = async () => {
+    press(button(document, 'More actions')!, 'pointerdown');
+    await waitUntil(() => expect(menuItem('Show file')).toBeDefined());
+  };
+
+  const ask = async () => {
+    showInRow(linked);
+    await openMenu();
+    press(menuItem('Unlink source')!, 'pointerup');
+    await waitUntil(() =>
+      expect(document.querySelector('[role="dialog"]')).not.toBeNull(),
+    );
+  };
+
+  const dialogText = () =>
+    document.querySelector('[role="dialog"]')!.textContent;
+
+  const PACK_NOTE = 'The instance is from a modpack';
+
+  it('should_not_offer_to_unlink_when_the_file_is_local', async () => {
+    await openMenu();
+
+    expect(menuItem('Unlink source')).toBeUndefined();
+  });
+
+  it('should_offer_to_unlink_when_the_plugin_of_the_source_is_gone', async () => {
+    showInRow(linked);
+    await openMenu();
+
+    expect(menuItem('Unlink source')).toBeDefined();
+  });
+
+  it('should_not_unlink_when_the_question_is_not_answered_with_yes', async () => {
+    await ask();
+    await letMutationsRun();
+    expect(mocks.unlink).not.toHaveBeenCalled();
+
+    buttonByText('Cancel')!.click();
+    await waitUntil(() =>
+      expect(document.querySelector('[role="dialog"]')).toBeNull(),
+    );
+    await letMutationsRun();
+
+    expect(mocks.unlink).not.toHaveBeenCalled();
+  });
+
+  // The menu gives the focus to its button as it goes: a question open by then would lose it.
+  it('should_keep_the_focus_in_the_question_and_give_it_back_to_the_button', async () => {
+    await ask();
+    const dialog = document.querySelector('[role="dialog"]')!;
+    await waitUntil(() =>
+      expect(document.querySelector('[role="menuitem"]')).toBeNull(),
+    );
+    await waitUntil(() =>
+      expect(dialog.contains(document.activeElement)).toBe(true),
+    );
+
+    buttonByText('Cancel')!.click();
+
+    await waitUntil(() =>
+      expect(document.activeElement).toBe(button(document, 'More actions')),
+    );
+  });
+
+  it('should_unlink_the_file_asked_about_when_the_row_shows_another_by_then', async () => {
+    await ask();
+    showInRow({ ...linked, contentPath: 'mods/z.jar', fileName: 'z.jar' });
+
+    buttonByText('Unlink')!.click();
+
+    await vi.waitFor(() =>
+      expect(mocks.unlink).toHaveBeenCalledWith('inst', 'mods/a.jar'),
+    );
+  });
+
+  it('should_not_tell_about_the_modpack_when_the_instance_has_none', async () => {
+    await ask();
+
+    expect(dialogText()).not.toContain(PACK_NOTE);
+  });
+
+  it('should_tell_about_the_modpack_when_the_instance_is_from_one', async () => {
+    mocks.packInfo.mockReturnValue({ modpackId: 'pack' });
+    await ask();
+
+    expect(dialogText()).toContain(PACK_NOTE);
   });
 });
