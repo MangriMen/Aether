@@ -34,7 +34,8 @@ export const CreatePanel: Component<CreatePanelProps> = (props) => (
       {props.actions}
     </div>
     <div class='flex grow items-center justify-center'>{props.children}</div>
-    <div class='w-full shrink-0'>
+    {/* On the line of the icons of the buttons above. */}
+    <div class='pl-1.5 w-full shrink-0'>
       <p class='instance-name line-clamp-3 text-lg wrap-anywhere'>
         {props.title}
       </p>
