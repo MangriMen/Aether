@@ -1,7 +1,7 @@
 import type { DialogRootProps } from '@kobalte/core/dialog';
 import type { Component, StoreReturn } from 'solid-js';
 
-import { createStore } from 'solid-js';
+import { createStore, untrack } from 'solid-js';
 
 export type DialogComponentProps = DialogRootProps;
 
@@ -133,14 +133,17 @@ export const dismissDialog = (id: string) => {
   closeDialog(id);
 };
 
+/** Dismisses the dialogs open now; untracked, so a calling effect does not follow later ones. */
 export const dismissDialogsWithoutUrl = () => {
   const [store] = getOrCreateDialogStore();
 
-  for (const [id, dialog] of Object.entries(store.dialogs)) {
-    if (dialog.open && !dialog.urlBound) {
-      dismissDialog(id);
+  untrack(() => {
+    for (const [id, dialog] of Object.entries(store.dialogs)) {
+      if (dialog.open && !dialog.urlBound) {
+        dismissDialog(id);
+      }
     }
-  }
+  });
 };
 
 export const useGlobalDialog = () => {
