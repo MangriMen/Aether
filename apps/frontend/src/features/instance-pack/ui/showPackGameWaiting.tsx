@@ -1,25 +1,19 @@
 import type { Instance } from '@/features/instance';
 import type { TFunction } from '@/shared/i18n';
 
-import { Button, closeToast, showToast } from '@/shared/ui-kit';
+import { Button } from '@/shared/ui-kit';
 
+import { createInstanceToasts } from '../lib/createInstanceToasts';
 import {
   formatGame,
   setWaitingGame,
   type WaitingGame,
 } from '../model/waitingGame';
 
-/** The toast each instance has up: the next launch and the update make it out of date. */
-const toasts = new Map<Instance['id'], number>();
+/** The next launch and the update make a toast out of date. */
+const toasts = createInstanceToasts();
 
-export const closePackGameWaiting = (instanceId: Instance['id']) => {
-  const toast = toasts.get(instanceId);
-
-  if (toast !== undefined) {
-    toasts.delete(instanceId);
-    closeToast(toast);
-  }
-};
+export const closePackGameWaiting = toasts.close;
 
 /** The pack waits on no game any more, or it is not known whether it does. */
 export const forgetPackGameWaiting = (instanceId: Instance['id']) => {
@@ -46,9 +40,7 @@ export const showPackGameWaiting = ({
   onUpdate,
   t,
 }: ShowPackGameWaitingParams) => {
-  closePackGameWaiting(instanceId);
-
-  const id = showToast({
+  toasts.show(instanceId, {
     title: () => t('instance.packGame.waiting', { game: formatGame(game) }),
     description: () =>
       t('instance.packGame.waitingDescription', { name: instanceName }),
@@ -63,9 +55,5 @@ export const showPackGameWaiting = ({
         {t('common.update')}
       </Button>
     ),
-    persistent: true,
-    onDismiss: () => toasts.delete(instanceId),
   });
-
-  toasts.set(instanceId, id);
 };

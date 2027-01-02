@@ -7,6 +7,7 @@ import type * as I18n from '@/shared/i18n';
 
 import { GlobalDialogRenderer } from '@/shared/dialogs';
 import { Toaster } from '@/shared/ui-kit';
+import { button } from '@/test/dom';
 import { setupQueryTest } from '@/test/queryTest';
 import { waitUntil } from '@/test/waitUntil';
 
@@ -73,10 +74,7 @@ const toast = () => document.querySelector('[role="status"]');
 const dialog = () =>
   document.querySelector('[role="dialog"], [role="alertdialog"]');
 
-const buttonIn = (parent: Element | null, text: string) =>
-  [...(parent?.querySelectorAll('button') ?? [])].find(
-    (button) => button.textContent === text,
-  )!;
+const updateButton = (root: Element | null) => button(root!, 'common.update')!;
 
 const mountWaiting = async () => {
   queryTest.mount(() => {
@@ -113,14 +111,14 @@ describe('usePackGameWaitingListener', () => {
     setIsRunning(true);
     flush();
     await mountWaiting();
-    expect(buttonIn(toast(), 'common.update').disabled).toBe(true);
+    expect(updateButton(toast()).disabled).toBe(true);
 
     setIsRunning(false);
     flush();
-    buttonIn(toast(), 'common.update').click();
+    updateButton(toast()).click();
     await waitUntil(() => expect(dialog()?.textContent).toContain(GAME));
     expect(ipc.update).not.toHaveBeenCalled();
-    buttonIn(dialog(), 'common.update').click();
+    updateButton(dialog()).click();
 
     await waitUntil(() =>
       expect(ipc.update).toHaveBeenCalledExactlyOnceWith('a', null),

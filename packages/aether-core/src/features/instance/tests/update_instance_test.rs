@@ -608,7 +608,7 @@ impl InstanceInstallService for StageKeepingInstall {
     }
 }
 
-pub(super) struct AnyLoaderVersion;
+struct AnyLoaderVersion;
 
 #[async_trait]
 impl LoaderVersionService for AnyLoaderVersion {

@@ -4,9 +4,9 @@ import type { TFunction } from '@/shared/i18n';
 
 import {
   describePluginUpdate,
+  formatGame,
   type WaitingGame,
 } from '@/features/instance-pack';
-import { MOD_LOADER_NAMES } from '@/features/minecraft';
 
 type VersionGame = Pick<
   Extract<PackUpdate, { status: 'available' }>,
@@ -44,7 +44,10 @@ export const getGameChange = (
 
   return {
     isCertain: Boolean(listed) && !(keepsGame && keepsLoader),
-    game: `Minecraft ${games.join(' / ')} (${MOD_LOADER_NAMES[update.modLoader]})`,
+    game: formatGame({
+      gameVersion: games.join(' / '),
+      modLoader: update.modLoader,
+    }),
   };
 };
 

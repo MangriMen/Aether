@@ -2,24 +2,16 @@ import type { Instance } from '@/features/instance';
 import type { TFunction } from '@/shared/i18n';
 
 import { showDialog } from '@/shared/dialogs';
-import { Button, closeToast, showToast } from '@/shared/ui-kit';
+import { Button } from '@/shared/ui-kit';
 
+import { createInstanceToasts } from '../lib/createInstanceToasts';
 import { PackFilesDialog } from './PackFilesDialog';
 
-/** The toast each instance has up: the next update, and the dialog, make it out of date. */
-const toasts = new Map<Instance['id'], number>();
-
-const closePackFilesLeft = (instanceId: Instance['id']) => {
-  const toast = toasts.get(instanceId);
-
-  if (toast !== undefined) {
-    toasts.delete(instanceId);
-    closeToast(toast);
-  }
-};
+/** The next update, and the dialog, make a toast out of date. */
+const toasts = createInstanceToasts();
 
 export const showPackFiles = (instanceId: Instance['id']) => {
-  closePackFilesLeft(instanceId);
+  toasts.close(instanceId);
   showDialog('pack-files', PackFilesDialog, { instanceId });
 };
 
@@ -37,9 +29,7 @@ export const showPackFilesLeft = ({
   count,
   t,
 }: ShowPackFilesLeftParams) => {
-  closePackFilesLeft(instanceId);
-
-  const id = showToast({
+  toasts.show(instanceId, {
     title: () => t('instance.packFiles.differ', { count }),
     description: instanceName,
     action: () => (
@@ -52,9 +42,5 @@ export const showPackFilesLeft = ({
         {t('instance.packFiles.choose')}
       </Button>
     ),
-    persistent: true,
-    onDismiss: () => toasts.delete(instanceId),
   });
-
-  toasts.set(instanceId, id);
 };

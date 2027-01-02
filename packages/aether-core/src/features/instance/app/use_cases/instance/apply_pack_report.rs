@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use crate::features::instance::{
-    ChangeInstanceGameUseCasePort, Instance, InstanceError, InstanceId, InstanceInstallStage,
-    InstanceStorage, InstanceStorageExt, PackReport, PendingPack,
+    ChangeInstanceGameUseCasePort, Instance, InstanceError, InstanceGame, InstanceId,
+    InstanceInstallStage, InstanceStorage, InstanceStorageExt, PackReport, PendingPack,
 };
 
 /// Brings an instance to what the plugin that delivers its pack [told of it](PackReport): the
@@ -47,19 +47,36 @@ impl ApplyPackReport {
     pub async fn before_launch(
         &self,
         instance_id: &InstanceId,
-        report: PackReport,
+        mut report: PackReport,
     ) -> Result<Instance, InstanceError> {
         let instance = self.instance_storage.get(instance_id).await?;
-        let keeps_game = report
-            .game
-            .as_ref()
-            .is_none_or(|game| game.is_run_by(&instance));
-        if keeps_game {
-            self.in_update(instance_id, report).await?;
-        } else {
+        if let Some(game) = report.game.take() {
+            report.game = self.find_move(&instance, game).await;
+        }
+        if report.game.is_some() {
             self.move_before_launch(instance_id, report).await?;
+        } else {
+            self.in_update(instance_id, report).await?;
         }
         self.instance_storage.get(instance_id).await
+    }
+
+    /// The game `instance` is to be moved to, if it is.
+    async fn find_move(&self, instance: &Instance, game: InstanceGame) -> Option<InstanceGame> {
+        match self.change_game.resolve_move(instance, game.clone()).await {
+            Ok(moves_to) => moves_to,
+            // As offline. Any version of the loader will do for the pack, so the one there does.
+            Err(err) if game.leaves_loader_version_of(instance) => {
+                tracing::warn!(
+                    "Could not look up the loader version for \"{}\", it keeps its own: {err}",
+                    instance.id()
+                );
+                None
+            }
+            // It moves for certain: the move fails for the same reason, and leaves the pack
+            // pending.
+            Err(_) => Some(game),
+        }
     }
 
     async fn move_before_launch(

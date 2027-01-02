@@ -73,6 +73,14 @@ pub trait ChangeInstanceGameUseCasePort: Send + Sync {
         game: InstanceGame,
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<(), InstanceError>;
+
+    /// The game `instance` would be moved to by a request for `game`, its loader version looked
+    /// up; `None` when the instance runs it already.
+    async fn resolve_move(
+        &self,
+        instance: &Instance,
+        game: InstanceGame,
+    ) -> Result<Option<InstanceGame>, InstanceError>;
 }
 
 #[async_trait]

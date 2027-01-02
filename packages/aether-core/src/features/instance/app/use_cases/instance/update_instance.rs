@@ -17,7 +17,7 @@ use crate::{
             DeliveredFileStorage, Instance, InstanceError, InstanceGame, InstanceId,
             InstanceInstallStage, InstanceLockGuard, InstanceLocks, InstanceStorage,
             InstanceStorageExt, PackCopyService, PackCopySide, PackInfo, PendingPack, PlanOrigin,
-            ResolveInstallPlanParams, ResolveTarget, Updater,
+            ResolveInstallPlanParams, ResolveTarget, Updater, UpdaterFailure,
         },
         minecraft::ModLoader,
         plugins::UserAction,
@@ -77,6 +77,15 @@ impl From<InstanceError> for Failed {
         Self {
             error,
             put_back: true,
+        }
+    }
+}
+
+impl From<UpdaterFailure> for Failed {
+    fn from(failure: UpdaterFailure) -> Self {
+        Self {
+            error: failure.error,
+            put_back: !failure.files_changed,
         }
     }
 }
@@ -168,11 +177,7 @@ impl UpdateInstanceUseCase {
         let report = updater
             .capability
             .update(lock, InstanceGame::of(instance))
-            .await
-            .map_err(|failure| Failed {
-                error: failure.error,
-                put_back: !failure.files_changed,
-            })?;
+            .await?;
 
         // Of the version before, but the pack is updated already: one left is only a choice more.
         if let Err(err) = self

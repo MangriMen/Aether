@@ -7,7 +7,7 @@ use log::info;
 use crate::features::{
     events::ProgressBarId,
     instance::{
-        InstanceError, InstanceGame, InstanceId, InstanceInstallService, InstanceStorage,
+        Instance, InstanceError, InstanceGame, InstanceId, InstanceInstallService, InstanceStorage,
         InstanceStorageExt, app::ports::ChangeInstanceGameUseCasePort,
     },
     minecraft::LoaderVersionService,
@@ -47,10 +47,43 @@ impl ChangeInstanceGameUseCase {
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<(), InstanceError> {
         let instance = self.instance_storage.get(&instance_id).await?;
-        if game.is_run_by(&instance) {
+        let Some(game) = self.resolve_move(&instance, game).await? else {
             return Ok(());
-        }
+        };
 
+        info!(
+            "Moving instance \"{instance_id}\" from minecraft \"{}\" ({:?} {:?}) to \"{}\" ({:?} {:?})",
+            instance.game_version,
+            instance.loader,
+            instance.loader_version,
+            game.game_version,
+            game.mod_loader,
+            game.loader_version
+        );
+
+        self.instance_storage
+            .upsert_with(&instance_id, move |instance| {
+                instance.game_version = game.game_version;
+                instance.loader = game.mod_loader;
+                instance.loader_version = game.loader_version;
+                instance.modified = Utc::now();
+                Ok(())
+            })
+            .await?;
+
+        self.instance_install_service
+            .execute_for_pack(instance_id, parent_bar)
+            .await
+    }
+
+    pub async fn resolve_move(
+        &self,
+        instance: &Instance,
+        game: InstanceGame,
+    ) -> Result<Option<InstanceGame>, InstanceError> {
+        if game.is_run_by(instance) {
+            return Ok(None);
+        }
         let loader_version = resolve_loader_version(
             self.loader_version_service.as_ref(),
             &game.game_version,
@@ -62,36 +95,10 @@ impl ChangeInstanceGameUseCase {
         // A request for `Stable` or `Latest` is the version it resolves to: when that is the one
         // the instance already has, nothing moves.
         let resolved = InstanceGame {
-            loader_version: loader_version.clone(),
-            ..game.clone()
+            loader_version,
+            ..game
         };
-        if resolved.is_run_by(&instance) {
-            return Ok(());
-        }
-
-        info!(
-            "Moving instance \"{instance_id}\" from minecraft \"{}\" ({:?} {:?}) to \"{}\" ({:?} {:?})",
-            instance.game_version,
-            instance.loader,
-            instance.loader_version,
-            game.game_version,
-            game.mod_loader,
-            loader_version
-        );
-
-        self.instance_storage
-            .upsert_with(&instance_id, move |instance| {
-                instance.game_version = game.game_version;
-                instance.loader = game.mod_loader;
-                instance.loader_version = loader_version;
-                instance.modified = Utc::now();
-                Ok(())
-            })
-            .await?;
-
-        self.instance_install_service
-            .execute_for_pack(instance_id, parent_bar)
-            .await
+        Ok((!resolved.is_run_by(instance)).then_some(resolved))
     }
 }
 
@@ -104,5 +111,13 @@ impl ChangeInstanceGameUseCasePort for ChangeInstanceGameUseCase {
         parent_bar: Option<&ProgressBarId>,
     ) -> Result<(), InstanceError> {
         self.execute(instance_id, game, parent_bar).await
+    }
+
+    async fn resolve_move(
+        &self,
+        instance: &Instance,
+        game: InstanceGame,
+    ) -> Result<Option<InstanceGame>, InstanceError> {
+        self.resolve_move(instance, game).await
     }
 }

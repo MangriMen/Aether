@@ -12,7 +12,6 @@ use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use super::install_instance_test::Games;
-use super::update_instance_test::AnyLoaderVersion;
 use crate::{
     features::{
         auth::{Credential, Username},
@@ -25,9 +24,9 @@ use crate::{
         },
         minecraft::{
             GameVersion, GetMinecraftLaunchCommandParams, LaunchSettings, LoaderVersionId,
-            LoaderVersionPreference, MinecraftApplicationError, MinecraftHealthParams,
-            MinecraftHealthService, MinecraftLaunchCommand, MinecraftLaunchCommandService,
-            ModLoader,
+            LoaderVersionPreference, LoaderVersionService, MinecraftApplicationError,
+            MinecraftDomainError, MinecraftHealthParams, MinecraftHealthService,
+            MinecraftLaunchCommand, MinecraftLaunchCommandService, ModLoader, modded,
         },
         plugins::{
             PluginCallError, PluginError, PluginHandle, PluginInstance, PluginInternalEvent,
@@ -137,6 +136,43 @@ impl InstanceInstallService for Install {
     }
 }
 
+/// Names the loader version of [`old_game`] the stable one, while it can be reached.
+#[derive(Default)]
+struct LoaderVersions {
+    unreachable: AtomicBool,
+}
+
+#[async_trait]
+impl LoaderVersionService for LoaderVersions {
+    async fn resolve(
+        &self,
+        _: &GameVersion,
+        _: &ModLoader,
+        preference: Option<&LoaderVersionPreference>,
+    ) -> Result<Option<modded::LoaderVersion>, MinecraftDomainError> {
+        if self.unreachable.load(Ordering::SeqCst) {
+            return Err(MinecraftDomainError::DefaultLoaderNotFound);
+        }
+        let id = match preference {
+            Some(LoaderVersionPreference::Stable) => "0.16.9",
+            _ => return Ok(None),
+        };
+        Ok(Some(modded::LoaderVersion {
+            id: id.to_owned(),
+            url: String::new(),
+            stable: true,
+        }))
+    }
+
+    async fn try_get_default(
+        &self,
+        _: &GameVersion,
+        _: &ModLoader,
+    ) -> Result<Option<LoaderVersionPreference>, MinecraftDomainError> {
+        unimplemented!("the reports name a loader version")
+    }
+}
+
 struct Healthy;
 
 #[async_trait]
@@ -214,6 +250,7 @@ impl DefaultInstanceSettingsStorage for NoDefaults {
 struct Fixture {
     _temp: TempDir,
     storage: Arc<SqliteInstanceStorage>,
+    loader_versions: Arc<LoaderVersions>,
     install: Arc<Install>,
     commands: Arc<Commands>,
     told: Arc<Mutex<Vec<InstanceGame>>>,
@@ -250,6 +287,7 @@ impl Fixture {
 
         let install = Arc::new(Install::default());
         *install.storage.lock().unwrap() = Some(storage.clone());
+        let loader_versions = Arc::new(LoaderVersions::default());
         let commands = Arc::new(Commands::default());
         let cancellations = Arc::new(LaunchCancellations::default());
         let told = Arc::new(Mutex::new(Vec::new()));
@@ -268,7 +306,7 @@ impl Fixture {
         let (sender, events) = mpsc::unbounded_channel();
         let change_game = Arc::new(ChangeInstanceGameUseCase::new(
             storage.clone(),
-            Arc::new(AnyLoaderVersion),
+            loader_versions.clone(),
             install.clone(),
         ));
         let use_case = LaunchInstanceUseCase::new(
@@ -293,6 +331,7 @@ impl Fixture {
         Self {
             _temp: temp,
             storage,
+            loader_versions,
             install,
             commands,
             told,
@@ -385,6 +424,57 @@ async fn should_install_nothing_when_the_pack_is_for_the_game_the_instance_has()
     assert_eq!(
         fixture.state().await,
         (InstanceInstallStage::Installed, None, "2.0".to_owned())
+    );
+}
+
+fn stable(game_version: &'static str) -> PackReport {
+    PackReport {
+        game: Some(InstanceGame {
+            loader_version: Some(LoaderVersionPreference::Stable),
+            ..fabric(game_version, "0")
+        }),
+        ..moved()
+    }
+}
+
+#[tokio::test]
+async fn should_launch_the_game_as_it_is_when_any_loader_version_will_do() {
+    for unreachable in [false, true] {
+        let fixture = Fixture::telling(stable("1.21.1")).await;
+        fixture
+            .loader_versions
+            .unreachable
+            .store(unreachable, Ordering::SeqCst);
+
+        fixture.launch().await.unwrap();
+
+        assert!(fixture.install.stages.lock().unwrap().is_empty());
+        assert_eq!(fixture.launched(), [old_game()]);
+        assert_eq!(
+            fixture.state().await,
+            (InstanceInstallStage::Installed, None, "2.0".to_owned())
+        );
+    }
+}
+
+#[tokio::test]
+async fn should_leave_the_pack_pending_when_the_loader_of_another_minecraft_cannot_be_looked_up() {
+    let fixture = Fixture::telling(stable("1.21.4")).await;
+    fixture
+        .loader_versions
+        .unreachable
+        .store(true, Ordering::SeqCst);
+
+    fixture.launch().await.unwrap_err();
+
+    assert!(fixture.launched().is_empty());
+    assert_eq!(
+        fixture.state().await,
+        (
+            InstanceInstallStage::NotInstalled,
+            Some(PendingPack { version: None }),
+            "1.0".to_owned()
+        )
     );
 }
 

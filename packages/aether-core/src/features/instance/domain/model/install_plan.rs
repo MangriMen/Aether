@@ -106,6 +106,14 @@ impl InstanceGame {
                 || self.loader_version.is_none()
                 || instance.loader_version == self.loader_version)
     }
+
+    /// Whether it is the game version and the loader of `instance`, in no exact version of the
+    /// loader: only looking that version up tells if the instance runs this game.
+    pub fn leaves_loader_version_of(&self, instance: &Instance) -> bool {
+        instance.game_version == self.game_version
+            && instance.loader == self.mod_loader
+            && !matches!(self.loader_version, Some(LoaderVersionPreference::Exact(_)))
+    }
 }
 
 /// One file the plan wants in the instance.
