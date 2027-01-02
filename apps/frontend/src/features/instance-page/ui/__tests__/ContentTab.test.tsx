@@ -132,7 +132,7 @@ describe('ContentTab', () => {
 
     await calls.answer(0, {});
     await waitUntil(() =>
-      expect(container.textContent).toContain('installed content'),
+      expect(container.textContent).toContain('No content installed'),
     );
     expect(hasSkeleton(container)).toBe(false);
     queryTest.expectNothingLeaked();

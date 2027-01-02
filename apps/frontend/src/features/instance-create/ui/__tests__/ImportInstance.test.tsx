@@ -44,7 +44,7 @@ describe('ImportInstance', () => {
     const container = mount();
 
     expect(loading(container)).not.toBeNull();
-    expect(container.textContent).not.toContain('No import configs');
+    expect(container.textContent).not.toContain('No import options');
 
     await calls.answer(0, [{ id: 'a' }]);
     await waitUntil(() => expect(view(container)).not.toBeNull());
@@ -59,7 +59,7 @@ describe('ImportInstance', () => {
     await calls.fail(0);
     await waitUntil(() => expect(alert(container)).not.toBeNull());
 
-    expect(container.textContent).not.toContain('No import configs');
+    expect(container.textContent).not.toContain('No import options');
 
     retryButton(container).click();
     await calls.answer(1, [{ id: 'a' }]);
@@ -74,7 +74,7 @@ describe('ImportInstance', () => {
     const container = mount();
 
     await calls.answer(0, []);
-    await waitForText(container, 'No import configs');
+    await waitForText(container, 'No import options');
 
     expect(view(container)).toBeNull();
     queryTest.expectNothingLeaked();

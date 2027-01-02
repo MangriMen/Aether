@@ -24,10 +24,10 @@ const render = () => {
   return {
     container,
     onSave,
-    host: () => field('Enter host path'),
-    plugin: () => field('Enter plugin path'),
+    host: () => field('Folder on this computer'),
+    plugin: () => field('Path inside the plugin'),
     submit: () => {
-      button(container, 'Ok')!.click();
+      button(container, 'OK')!.click();
       flush();
     },
   };

@@ -39,6 +39,7 @@ export const usePackInstall = (pack: {
       ...question,
       deny: t('common.cancel'),
       destructive: true,
+      hasParagraphs: true,
     });
 
     // A game or an install may have started while the question was open.

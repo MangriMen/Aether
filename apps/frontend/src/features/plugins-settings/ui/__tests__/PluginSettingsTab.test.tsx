@@ -131,9 +131,14 @@ const SECTIONS = { hosts: 'Allowed hosts', folders: 'Allowed paths' };
 const list = (container: HTMLElement, kind: keyof typeof SECTIONS) =>
   group(container, SECTIONS[kind])!;
 
+const PATH_PLACEHOLDERS = {
+  host: 'Folder on this computer',
+  plugin: 'Path inside the plugin',
+} as const;
+
 const pathInput = (root: Element, side: 'host' | 'plugin') =>
   root.querySelector<HTMLInputElement>(
-    `input[placeholder="Enter ${side} path"]`,
+    `input[placeholder="${PATH_PLACEHOLDERS[side]}"]`,
   )!;
 
 const rows = (container: HTMLElement, kind: keyof typeof SECTIONS) =>
@@ -164,7 +169,7 @@ const addHost = (container: HTMLElement, host: string) => {
   const hosts = list(container, 'hosts');
   click(button(hosts, 'Add item'));
   type(hosts.querySelector('input')!, host);
-  click(button(hosts, 'Ok'));
+  click(button(hosts, 'OK'));
 };
 
 const question = () => document.querySelector('[role="dialog"]');
@@ -288,7 +293,7 @@ describe('PluginSettingsTab', () => {
 
     click(button(list(container, 'hosts'), 'Edit'));
     type(list(container, 'hosts').querySelector('input')!, 'Good.com');
-    click(button(list(container, 'hosts'), 'Ok'));
+    click(button(list(container, 'hosts'), 'OK'));
     await waitForText(container, 'Good.com');
 
     await edits.answer(0, undefined);
@@ -395,7 +400,7 @@ describe('PluginSettingsTab', () => {
 
     click(button(list(container, 'hosts'), 'Edit'));
     type(list(container, 'hosts').querySelector('input')!, '*.com');
-    click(button(list(container, 'hosts'), 'Ok'));
+    click(button(list(container, 'hosts'), 'OK'));
     await waitForQuestion();
 
     expect(commands.editSettings).not.toHaveBeenCalled();
@@ -428,7 +433,7 @@ describe('PluginSettingsTab', () => {
 
     click(button(folders, 'Add item'));
     type(pathInput(folders, 'host'), 'D:/typed');
-    click(button(folders, 'Ok'));
+    click(button(folders, 'OK'));
 
     await waitForText(container, 'Enter a path');
     expect(pathInput(folders, 'host').value).toBe('D:/typed');

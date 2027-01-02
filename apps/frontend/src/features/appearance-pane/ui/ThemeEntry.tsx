@@ -16,7 +16,6 @@ export const ThemeEntry: Component<ThemeEntryProps> = (props) => {
   return (
     <CollapsibleSettingsEntry
       title={t('settings.colorScheme')}
-      description={t('settings.colorSchemeDescription')}
       collapsibleContent={<SelectThemeForColorModeEntry />}
       {...props}
     >

@@ -28,7 +28,7 @@ import {
 } from '@/shared/ui-kit';
 import { cn } from '@/shared/utils';
 
-import { OPEN_FILTERS_BY_CONTENT_TYPE } from '../model/constants';
+import { OPEN_EXTENSIONS_BY_CONTENT_TYPE } from '../model/constants';
 
 export type InstallContentButtonProps = ComponentProps<'div'> & {
   instanceId: Instance['id'];
@@ -65,7 +65,13 @@ export const InstallContentButton: Component<InstallContentButtonProps> = (
       paths = await open({
         multiple: true,
         directory: false,
-        filters: OPEN_FILTERS_BY_CONTENT_TYPE[contentType],
+        filters: [
+          {
+            name: t(`content.${CONTENT_TYPE_TO_TITLE[contentType]}`) ?? '',
+            extensions: OPEN_EXTENSIONS_BY_CONTENT_TYPE[contentType],
+          },
+          { name: t('common.allFiles') ?? '', extensions: ['*'] },
+        ],
       });
     } catch (error) {
       logError('Failed to pick files to import:', error);

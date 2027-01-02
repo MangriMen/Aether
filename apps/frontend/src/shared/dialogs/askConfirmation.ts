@@ -14,6 +14,8 @@ let dialogCounter = 0;
 export const askConfirmation = (texts: {
   header?: string;
   description?: string;
+  /** The line breaks of the description are paragraphs; not for one holding text from outside. */
+  hasParagraphs?: boolean;
   allow?: string;
   deny?: string;
   /** The answer "yes" loses something for good. */
@@ -49,6 +51,7 @@ export const askConfirmation = (texts: {
       coversToasts: texts.grantsAccess,
       header: texts.header,
       description: texts.description,
+      descriptionClass: texts.hasParagraphs ? 'whitespace-pre-line' : undefined,
       details: texts.details,
       buttonOkText: texts.allow,
       buttonCancelText: texts.deny,

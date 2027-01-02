@@ -87,7 +87,7 @@ describe('InstallContentButton', () => {
       multiple: true,
       directory: false,
       filters: expect.arrayContaining([
-        { name: 'Data Pack', extensions: ['zip'] },
+        { name: 'Data Packs', extensions: ['zip'] },
       ]),
     });
   });

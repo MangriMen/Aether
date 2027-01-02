@@ -8,12 +8,12 @@ import { getExampleKeys } from '../platformExamples';
 const WINDOWS_ONLY = /cmd|C:\\|\.exe|\.bat/;
 
 const textsOf = (platform: 'windows' | 'linux' | 'macos') => {
-  const { variables, hints } = getExampleKeys(platform);
+  const { variables, command, commandHelp } = getExampleKeys(platform);
 
   return [enDictionary, ruDictionary].flatMap((raw) => {
     const dictionary = i18n.flatten(raw);
 
-    return [variables, ...hints].map((key) => dictionary[key]);
+    return [variables, command, commandHelp].map((key) => dictionary[key]);
   });
 };
 

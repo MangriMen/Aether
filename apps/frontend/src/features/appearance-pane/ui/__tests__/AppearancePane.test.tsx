@@ -223,7 +223,7 @@ describe('AppearancePane', () => {
     await settingsCalls.answer(1, saved);
     await settingsCalls.answer(2, saved);
     // The window is transparent now, and turning it off needs a restart.
-    await waitForText(document.body, 'Recreate Window');
+    await waitForText(document.body, 'Recreate window');
     expectNothingLeaked();
   });
 

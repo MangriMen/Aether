@@ -15,11 +15,7 @@ export const ChangeLanguageEntry: Component<ChangeLanguageEntryProps> = (
   const [{ locale, t }, { setLocale }] = useTranslation();
 
   return (
-    <SettingsEntry
-      title={t('settings.language')}
-      description={t('settings.languageDescription')}
-      {...props}
-    >
+    <SettingsEntry title={t('settings.language')} {...props}>
       <SettingsSelect
         class='w-32'
         options={LOCALE_OPTIONS}
