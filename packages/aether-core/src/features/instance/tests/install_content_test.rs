@@ -63,6 +63,7 @@ fn new_instance(pack_info: Option<PackInfo>) -> NewInstance {
         mod_loader: ModLoader::Fabric,
         loader_version: None,
         icon_path: None,
+        cube_seed: None,
         skip_install_instance: Some(true),
         pack_info,
     }

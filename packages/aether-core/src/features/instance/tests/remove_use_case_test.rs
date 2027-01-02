@@ -464,6 +464,7 @@ fn no_op_reaper(storage: Arc<SqliteInstanceStorage>) -> crate::features::instanc
 async fn instance_with_icon(storage: &SqliteInstanceStorage, id: &str, icon: &str) {
     let mut instance = create_instance(id);
     instance.set_icon(Some(icon.to_owned()));
+    instance.set_cube_seed(7);
     storage.upsert(&instance).await.unwrap();
 }
 
@@ -534,11 +535,13 @@ async fn should_delete_the_old_icon_asset_when_the_icon_is_replaced() {
         .execute(EditInstanceIcon {
             instance_id: InstanceId::try_from("one").unwrap(),
             icon_path: Some(Some("new.png".to_owned())),
+            cube_seed: Some(8),
         })
         .await
         .unwrap();
 
     assert_eq!(updated.icon_path(), Some("imported-new.png"));
+    assert_eq!(updated.cube_seed(), Some(8));
     assert_eq!(*assets.removed.lock().unwrap(), ["old.png"]);
 }
 
@@ -555,14 +558,45 @@ async fn should_keep_the_icon_asset_when_the_same_icon_is_set_again() {
         crate::features::instance::IconAssetReaper::new(storage.clone(), assets.clone()),
     );
 
-    use_case
+    let updated = use_case
         .execute(EditInstanceIcon {
             instance_id: InstanceId::try_from("one").unwrap(),
             icon_path: Some(Some("same.png".to_owned())),
+            cube_seed: None,
         })
         .await
         .unwrap();
 
+    assert_eq!(updated.cube_seed(), Some(7));
+    assert!(assets.removed.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn should_change_only_the_cube_when_no_icon_is_given() {
+    use crate::features::instance::{EditInstanceIcon, EditInstanceIconUseCase};
+
+    let (_temp, _location_info, pool) = create_test_infrastructure().await;
+    let storage = Arc::new(SqliteInstanceStorage::new(pool.clone()));
+    instance_with_icon(&storage, "one", "icon.png").await;
+    let assets = Arc::new(RecordingAssets::default());
+    let use_case = EditInstanceIconUseCase::new(
+        storage.clone(),
+        crate::features::instance::IconAssetReaper::new(storage.clone(), assets.clone()),
+    );
+    let id = InstanceId::try_from("one").unwrap();
+
+    use_case
+        .execute(EditInstanceIcon {
+            instance_id: id.clone(),
+            icon_path: None,
+            cube_seed: Some(0),
+        })
+        .await
+        .unwrap();
+
+    let stored = storage.get(&id).await.unwrap();
+    assert_eq!(stored.cube_seed(), Some(0));
+    assert_eq!(stored.icon_path(), Some("icon.png"));
     assert!(assets.removed.lock().unwrap().is_empty());
 }
 

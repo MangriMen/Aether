@@ -72,6 +72,8 @@ pub struct BrokenInstance {
     pub dir: Option<PathBuf>,
     pub origin: BrokenInstanceOrigin,
     pub reason: BrokenInstanceReason,
+    /// The number its cube is drawn from, so that breaking does not change the cube.
+    pub cube_seed: Option<u32>,
 }
 
 /// A stored record that cannot be read, as the storage reports it: the folder it names is for
@@ -80,6 +82,7 @@ pub struct BrokenInstance {
 pub struct BrokenRecord {
     pub id: String,
     pub reason: BrokenInstanceReason,
+    pub cube_seed: Option<u32>,
 }
 
 /// How the file system sees an id: Windows takes no notice of case, nor of dots and spaces at

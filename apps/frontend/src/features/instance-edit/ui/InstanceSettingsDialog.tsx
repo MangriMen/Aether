@@ -8,7 +8,10 @@ import type { Instance } from '@/features/instance';
 
 import { settingsCache } from '@/features/settings';
 import { useTranslation } from '@/shared/i18n';
-import { focusSelectedTab } from '@/shared/settings-layout';
+import {
+  focusSelectedTab,
+  SettingsTabsProvider,
+} from '@/shared/settings-layout';
 import { Dialog, DialogContent, LoadError } from '@/shared/ui-kit';
 
 import { useShownInstance } from '../lib/useShownInstance';
@@ -68,7 +71,7 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
         >
           <Match when={instance.data()}>
             {(instance) => (
-              <>
+              <SettingsTabsProvider>
                 {/* Room for the close button. */}
                 <InstanceSettingsDialogHeader
                   class='pr-16'
@@ -78,7 +81,7 @@ export const InstanceSettingsDialog: Component<InstanceSettingsDialogProps> = (
                   class='pl-3'
                   instance={instance()}
                 />
-              </>
+              </SettingsTabsProvider>
             )}
           </Match>
           <Match when={instance.isLoading() || instance.isFetching()}>

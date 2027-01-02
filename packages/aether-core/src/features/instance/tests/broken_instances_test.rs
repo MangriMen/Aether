@@ -123,6 +123,33 @@ async fn should_list_a_broken_row_with_its_folder_when_the_record_cannot_be_read
 }
 
 #[tokio::test]
+async fn should_tell_the_cube_of_a_broken_instance_when_its_record_has_one() {
+    let setup = setup().await;
+    broken_row(&setup, "column").await;
+    broken_row(&setup, "none").await;
+    broken_row(&setup, "timestamp").await;
+    // The timestamps are checked apart from the other columns.
+    sqlx::raw_sql(
+        "UPDATE instances SET cube_seed = 0 WHERE id = 'column';
+         UPDATE instances SET cube_seed = 7, created_at = 'x' WHERE id = 'timestamp';",
+    )
+    .execute(setup.sqlite.pool())
+    .await
+    .unwrap();
+
+    let found = setup.list.execute().await.unwrap();
+
+    let cubes: Vec<_> = found
+        .iter()
+        .map(|broken| (broken.id.as_str(), broken.cube_seed))
+        .collect();
+    assert_eq!(
+        cubes,
+        [("column", Some(0)), ("none", None), ("timestamp", Some(7))]
+    );
+}
+
+#[tokio::test]
 async fn should_list_no_folder_when_the_id_of_a_broken_row_names_none() {
     let setup = setup().await;
     setup.sqlite.upsert(&instance("a")).await.unwrap();

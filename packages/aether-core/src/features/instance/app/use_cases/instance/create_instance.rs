@@ -183,6 +183,7 @@ impl CreateInstanceUseCase {
             mod_loader,
             loader_version,
             icon_path,
+            cube_seed,
             skip_install_instance,
             pack_info,
         } = new_instance;
@@ -232,6 +233,7 @@ impl CreateInstanceUseCase {
             InstanceBuilder::new(instance_id, name.clone(), game_version.clone(), mod_loader)
                 .with_loader_version(loader_version)
                 .with_icon(icon)
+                .with_cube_seed(cube_seed)
                 .with_pack_info(pack_info)
                 .build();
         instance.install_stage = initial_stage;

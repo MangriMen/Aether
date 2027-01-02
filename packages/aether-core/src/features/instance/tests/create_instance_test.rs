@@ -345,6 +345,7 @@ async fn should_create_a_vanilla_instance_when_given_valid_params() {
         mod_loader: ModLoader::Vanilla,
         loader_version: None,
         icon_path: None,
+        cube_seed: None,
         skip_install_instance: Some(true),
         pack_info: None,
     };
@@ -370,6 +371,43 @@ async fn should_create_a_vanilla_instance_when_given_valid_params() {
         instance_dir.exists(),
         "Instance directory should exist on disk"
     );
+}
+
+#[tokio::test]
+async fn should_store_the_cube_when_a_new_instance_names_one() {
+    let (_temp, location_info) = setup_temp_location();
+    let storage = Arc::new(MemInstanceStorage::new());
+    let use_case = make_use_case(
+        storage.clone(),
+        Arc::new(MockLoaderService {
+            try_get_default_result: None,
+        }),
+        Arc::new(NoOpInstallService),
+        Arc::new(MemInstanceFileService::new(location_info.instances_dir())),
+        Arc::new(NoOpWatcher),
+        Arc::new(NoOpEmitter),
+    );
+
+    for cube in [None, Some(0), Some(u32::MAX)] {
+        let id = use_case
+            .execute(
+                NewInstance {
+                    name: InstanceName::parse("Cube").unwrap(),
+                    game_version: GameVersion::from_static("1.21"),
+                    mod_loader: ModLoader::Vanilla,
+                    loader_version: None,
+                    icon_path: None,
+                    cube_seed: cube,
+                    skip_install_instance: Some(true),
+                    pack_info: None,
+                },
+                None,
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(storage.get(&id).await.unwrap().cube_seed(), cube);
+    }
 }
 
 /// The launcher may be killed any time after the instance is stored, so it says from the start
@@ -403,6 +441,7 @@ async fn should_keep_the_pack_pending_when_the_instance_is_created_for_it() {
                     mod_loader: ModLoader::Vanilla,
                     loader_version: None,
                     icon_path: None,
+                    cube_seed: None,
                     skip_install_instance: None,
                     pack_info: Some(PackInfo {
                         provider_id: ProviderId::from_parts("aether", "modrinth").unwrap(),
@@ -460,6 +499,7 @@ async fn should_create_an_instance_when_given_a_loader_and_an_explicit_version()
             LoaderVersionId::from_static("0.16.5"),
         )),
         icon_path: None,
+        cube_seed: None,
         skip_install_instance: Some(true),
         pack_info: None,
     };
@@ -511,6 +551,7 @@ async fn should_pick_the_default_loader_version_when_none_is_given() {
         mod_loader: ModLoader::Forge,
         loader_version: None,
         icon_path: None,
+        cube_seed: None,
         skip_install_instance: Some(true),
         pack_info: None,
     };
@@ -584,6 +625,7 @@ async fn should_run_the_install_service_when_an_instance_is_created() {
         mod_loader: ModLoader::Vanilla,
         loader_version: None,
         icon_path: None,
+        cube_seed: None,
         skip_install_instance: Some(false),
         pack_info: None,
     };
@@ -654,6 +696,7 @@ async fn should_skip_the_install_when_it_is_not_requested() {
         mod_loader: ModLoader::Vanilla,
         loader_version: None,
         icon_path: None,
+        cube_seed: None,
         skip_install_instance: Some(true),
         pack_info: None,
     };
@@ -698,6 +741,7 @@ async fn should_sanitize_the_name_when_it_has_unsafe_characters() {
         mod_loader: ModLoader::Vanilla,
         loader_version: None,
         icon_path: None,
+        cube_seed: None,
         skip_install_instance: Some(true),
         pack_info: None,
     };
@@ -745,6 +789,7 @@ async fn should_not_create_a_directory_when_the_loader_cannot_be_resolved() {
             LoaderVersionId::from_static("0.0.0"),
         )),
         icon_path: None,
+        cube_seed: None,
         skip_install_instance: Some(true),
         pack_info: None,
     };
@@ -823,6 +868,7 @@ async fn should_roll_back_when_storage_fails() {
         mod_loader: ModLoader::Vanilla,
         loader_version: None,
         icon_path: None,
+        cube_seed: None,
         skip_install_instance: Some(true),
         pack_info: None,
     };
@@ -864,6 +910,7 @@ async fn should_store_the_asset_id_when_the_new_instance_has_an_icon() {
                 mod_loader: ModLoader::Vanilla,
                 loader_version: None,
                 icon_path: Some(icon.to_string_lossy().into_owned()),
+                cube_seed: None,
                 skip_install_instance: Some(true),
                 pack_info: None,
             },
@@ -909,6 +956,7 @@ async fn should_create_the_instance_without_an_icon_when_the_icon_cannot_be_impo
                         .to_string_lossy()
                         .into_owned(),
                 ),
+                cube_seed: None,
                 skip_install_instance: Some(true),
                 pack_info: None,
             },
@@ -973,6 +1021,7 @@ async fn should_release_the_imported_icon_when_the_instance_directory_cannot_be_
                 mod_loader: ModLoader::Vanilla,
                 loader_version: None,
                 icon_path: Some(icon.to_string_lossy().into_owned()),
+                cube_seed: None,
                 skip_install_instance: Some(true),
                 pack_info: None,
             },
@@ -1031,6 +1080,7 @@ async fn warnings_when_the_install_ends_in(error: InstanceError) -> (usize, bool
                 mod_loader: ModLoader::Vanilla,
                 loader_version: None,
                 icon_path: None,
+                cube_seed: None,
                 skip_install_instance: None,
                 pack_info: None,
             },
@@ -1122,6 +1172,7 @@ async fn should_end_cancelled_and_leave_nothing_when_the_instance_is_removed_dur
                 mod_loader: ModLoader::Vanilla,
                 loader_version: None,
                 icon_path: None,
+                cube_seed: None,
                 skip_install_instance: None,
                 pack_info: None,
             },
@@ -1205,6 +1256,7 @@ async fn should_pick_another_id_when_an_unreadable_record_holds_the_id_of_the_na
                 mod_loader: ModLoader::Vanilla,
                 loader_version: None,
                 icon_path: None,
+                cube_seed: None,
                 skip_install_instance: Some(true),
                 pack_info: None,
             },

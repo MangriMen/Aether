@@ -57,6 +57,7 @@ impl TryFrom<NewInstanceDto> for NewInstance {
                 .transpose()
                 .map_err(InstanceError::from)?,
             icon_path: value.icon_path,
+            cube_seed: None,
             skip_install_instance: value.skip_install_instance,
             pack_info: value.pack_info.map(TryInto::try_into).transpose().map_err(
                 |err: InvalidPackInfo| InstanceError::from(ContentProviderRejection::from(err)),

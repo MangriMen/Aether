@@ -181,6 +181,8 @@ export type BrokenInstanceDto = {
 	dir?: string | null,
 	origin: BrokenInstanceOriginDto,
 	reason: BrokenInstanceReasonDto,
+	/**  The number the cube is drawn from, 0 included; without one it is drawn from the id. */
+	cubeSeed?: number | null,
 };
 
 export type BrokenInstanceOriginDto = 
@@ -613,6 +615,8 @@ export type EditInstanceGroupDto = {
 export type EditInstanceIconDto = {
 	instanceId: string,
 	iconPath?: string | null,
+	/**  The number to draw the cube from; without one the cube stays as it is. */
+	cubeSeed?: number | null,
 };
 
 /**  The digest of a file, hex-encoded, tagged with its algorithm. */
@@ -645,6 +649,8 @@ export type InstanceDto = {
 	id: string,
 	name: string,
 	iconPath?: string | null,
+	/**  The number the cube is drawn from, 0 included; without one it is drawn from the id. */
+	cubeSeed?: number | null,
 	installStage: InstanceInstallStageDto,
 	gameVersion: string,
 	loader: ModLoaderDto,
@@ -751,6 +757,8 @@ export type NewInstanceDto = {
 	modLoader: ModLoaderDto,
 	loaderVersion?: LoaderVersionPreferenceDto | null,
 	iconPath?: string | null,
+	/**  The number the cube is drawn from; without one it is drawn from the id. */
+	cubeSeed?: number | null,
 	skipInstallInstance?: boolean | null,
 	packInfo?: PackInfoDto | null,
 };

@@ -168,7 +168,10 @@ mod tests {
 
         migrate_instances_to_sqlite(&fs, &sqlite).await.unwrap();
 
-        assert_eq!(sqlite.list().await.unwrap().len(), 2);
+        let copied = sqlite.list().await.unwrap();
+        assert_eq!(copied.len(), 2);
+        // Their cubes stay the ones of their ids.
+        assert!(copied.iter().all(|it| it.cube_seed().is_none()));
     }
 
     #[tokio::test]

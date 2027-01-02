@@ -16,6 +16,7 @@ pub struct InstanceSnapshot {
 
     pub name: InstanceName,
     pub icon_path: Option<String>,
+    pub cube_seed: Option<u32>,
 
     pub install_stage: InstanceInstallStage,
 

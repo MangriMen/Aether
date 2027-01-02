@@ -39,6 +39,8 @@ vi.mock('@tauri-apps/plugin-os', () => ({ platform: () => 'windows' }));
 // It has a test of its own, and needs the running instances.
 vi.mock('../RemoveInstanceGroup', () => ({ RemoveInstanceGroup: () => null }));
 
+import { SettingsTabsProvider } from '@/shared/settings-layout';
+
 import { InstanceSettingsDialogBody } from '../InstanceSettingsDialogBody';
 
 const calls = deferredCalls(getDefaultInstanceSettings);
@@ -86,7 +88,11 @@ const INSTANCE: Instance = {
 /** Mounts the body as the dialog route does, under the page's loading boundary. */
 const mount = (tab: string) =>
   queryTest.mount(
-    () => <InstanceSettingsDialogBody instance={INSTANCE} defaultValue={tab} />,
+    () => (
+      <SettingsTabsProvider>
+        <InstanceSettingsDialogBody instance={INSTANCE} defaultValue={tab} />
+      </SettingsTabsProvider>
+    ),
     newQueryClient({ staleTime: 60_000 }),
   );
 

@@ -417,6 +417,7 @@ async fn should_apply_overrides_when_the_instance_is_new() {
                     mod_loader: ModLoader::Fabric,
                     loader_version: None,
                     icon_path: None,
+                    cube_seed: None,
                     skip_install_instance: Some(true),
                     pack_info: None,
                 }),

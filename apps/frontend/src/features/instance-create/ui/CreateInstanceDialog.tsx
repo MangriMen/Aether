@@ -46,9 +46,22 @@ export const CreateInstanceDialog: Component<CreateInstanceDialogProps> = (
     props.onOpenChange?.(isOpen);
   };
 
+  // The first field of the first tab, not the tabs above it: a name can be typed at once.
+  const focusName = (event: Event) => {
+    const input =
+      event.currentTarget instanceof Element
+        ? event.currentTarget.querySelector('input')
+        : null;
+
+    if (input) {
+      event.preventDefault();
+      input.focus();
+    }
+  };
+
   return (
     <Dialog {...props} onOpenChange={handleOpenChange}>
-      <DialogContent class='max-w-180'>
+      <DialogContent class='max-w-180' onOpenAutoFocus={focusName}>
         <Tabs defaultValue={TABS.Custom}>
           {/* One row with the title: the form has to fit into the lowest window. */}
           <DialogHeader class='gap-4 pr-8 flex-row items-center justify-between space-y-0'>

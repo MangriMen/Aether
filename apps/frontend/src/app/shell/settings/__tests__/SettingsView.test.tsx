@@ -4,6 +4,7 @@ import { flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { settingsCache, SettingsTab } from '@/features/settings';
+import { SettingsTabsProvider } from '@/shared/settings-layout';
 import { newQueryClient } from '@/test/queryTest';
 
 const developerMode = vi.hoisted(() => ({ enabled: false }));
@@ -46,7 +47,9 @@ const mount = (onChangeTab?: (tab: SettingsTab) => void) => {
   dispose = render(
     () => (
       <QueryClientProvider client={client}>
-        <SettingsView onChangeTab={onChangeTab} />
+        <SettingsTabsProvider>
+          <SettingsView onChangeTab={onChangeTab} />
+        </SettingsTabsProvider>
       </QueryClientProvider>
     ),
     container,

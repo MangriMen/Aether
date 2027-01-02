@@ -543,15 +543,15 @@ describe('InstancesPanel search and filters', () => {
 
     expect(headers(container)).toEqual([
       'Vanilla1',
-      'Forge1',
       'Fabric2',
+      'Forge1',
       'Damaged1',
     ]);
     expect(cards(container)).toEqual([
       'delta',
-      'beta',
       'alpha',
       'gamma',
+      'beta',
       'broken',
     ]);
 
@@ -663,7 +663,7 @@ describe('InstancesPanel search and filters', () => {
     card('delta').focus();
     press(card('delta'), 'ArrowRight');
 
-    expect(document.activeElement).toBe(card('beta'));
+    expect(document.activeElement).toBe(card('alpha'));
   });
 
   it('moves a renamed card to its place by name', () => {

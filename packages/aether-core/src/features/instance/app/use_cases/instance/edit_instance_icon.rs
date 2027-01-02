@@ -18,6 +18,10 @@ pub struct EditInstanceIcon {
         with = "::serde_with::rust::double_option"
     )]
     pub icon_path: Option<Option<String>>,
+
+    /// The number to draw the cube from; `None` leaves the cube as it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cube_seed: Option<u32>,
 }
 
 pub struct EditInstanceIconUseCase {
@@ -66,12 +70,16 @@ impl EditInstanceIconUseCase {
                 .update(
                     instance_id,
                     Box::new(|instance| {
-                        let Some(icon) = new_icon else {
-                            return Ok(false);
-                        };
-                        previous_icon = instance.icon_path().map(ToOwned::to_owned);
-                        instance.set_icon(icon);
-                        Ok(true)
+                        let mut changed = false;
+                        if let Some(icon) = new_icon {
+                            previous_icon = instance.icon_path().map(ToOwned::to_owned);
+                            instance.set_icon(icon);
+                            changed = true;
+                        }
+                        if let Some(cube_seed) = edit_instance_icon.cube_seed {
+                            changed |= instance.set_cube_seed(cube_seed);
+                        }
+                        Ok(changed)
                     }),
                 )
                 .await
