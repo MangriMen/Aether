@@ -61,7 +61,9 @@ export const InstanceHero: Component<InstanceHeroProps> = (props) => {
   const selection = useCardSelection();
   // Not for a block that the search has not found: it counts as hidden.
   const isSelectable = () =>
-    selection.isEnabled() && selection.isOnScreen(props.instance);
+    selection.isEnabled() &&
+    selection.isOnScreen(props.instance) &&
+    (selection.isMode() || !selection.isFrozen());
 
   // Its buttons are off while something is selected: the checkbox takes their focus.
   createEffect(

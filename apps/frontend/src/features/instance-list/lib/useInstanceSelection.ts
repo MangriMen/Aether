@@ -31,6 +31,8 @@ export const useInstanceSelection = (
   instances: () => readonly SelectableInstance[] | undefined,
   /** The cards in sight and the block, in the order of the screen. */
   places: () => readonly SelectionPlace[],
+  /** While the selected ones are being removed: the marks stay as they are. */
+  isFrozen: () => boolean,
 ) => {
   const knownKeys = createMemo(() => {
     const all = instances();
@@ -70,7 +72,7 @@ export const useInstanceSelection = (
   );
 
   const toggle = (instance: SelectableInstance, place: string) => {
-    if (!isEnabled()) {
+    if (!isEnabled() || isFrozen()) {
       return;
     }
 
@@ -86,6 +88,13 @@ export const useInstanceSelection = (
   ) => {
     if (!isEnabled()) {
       return false;
+    }
+
+    if (isFrozen()) {
+      // Taken and dropped: a press that marks is not to open the page instead.
+      return (
+        isMode() || modifiers.shiftKey || modifiers.ctrlKey || modifiers.metaKey
+      );
     }
 
     if (modifiers.shiftKey) {
@@ -136,8 +145,17 @@ export const useInstanceSelection = (
     hiddenCount: () => selected().size - visible().length,
     selectableCount: () => selectable().length,
     canSelectMore: () => !selectable().every(isSelected),
-    selectAll: () => setSelected((was) => addInstances(was, selectable())),
-    clear: () => setSelected(NONE),
+    isFrozen,
+    selectAll: () => {
+      if (!isFrozen()) {
+        setSelected((was) => addInstances(was, selectable()));
+      }
+    },
+    clear: () => {
+      if (!isFrozen()) {
+        setSelected(NONE);
+      }
+    },
     /**
      * Where the focus comes back to: the last pressed place when it is marked, else the first
      * marked one on the screen.

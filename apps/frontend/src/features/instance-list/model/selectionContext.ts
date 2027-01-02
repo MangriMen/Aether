@@ -10,6 +10,7 @@ export type CardSelection = Pick<
   | 'isMode'
   | 'isSelected'
   | 'isOnScreen'
+  | 'isFrozen'
   | 'toggle'
   | 'press'
   | 'keyDown'
@@ -23,6 +24,7 @@ export const InstanceSelectionContext = createContext<CardSelection>({
   isMode: no,
   isSelected: no,
   isOnScreen: no,
+  isFrozen: no,
   toggle: () => {},
   press: no,
   keyDown: () => {},

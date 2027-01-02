@@ -57,6 +57,22 @@ export const getInstancesOf = (
 ];
 
 /**
+ * Where the focus may go after a removal, the nearest first: the places from the first removed
+ * one on, then those before it. The block is none of them: it gets another instance.
+ */
+export const getPlacesAround = (
+  places: readonly SelectionPlace[],
+  removedIds: ReadonlySet<string>,
+): SelectionPlace[] => {
+  const cards = places.filter(({ place }) => place !== HERO_PLACE);
+  const first = cards.findIndex(({ instance }) => removedIds.has(instance.id));
+
+  return first < 0
+    ? []
+    : [...cards.slice(first), ...cards.slice(0, first).reverse()];
+};
+
+/**
  * What a range from one place to another takes, by the order on the screen; only the end of it
  * when the start is not on the screen. A damaged one is taken by hand alone: only as the end.
  */

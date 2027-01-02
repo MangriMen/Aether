@@ -3,6 +3,7 @@ import { createMemo } from 'solid-js';
 import type { Instance } from '../model/instance';
 
 import { isInstallRunning } from '../model/installStage';
+import { useRemovalQueueContext } from '../model/removalQueueContext';
 import { getLaunchControl } from '../model/runningInstances';
 import { useRunningInstancesContext } from '../model/runningInstancesContext';
 import { useInstanceActions } from './useInstanceActions';
@@ -14,9 +15,17 @@ export const useLaunchControl = (instance: () => Instance) => {
 
   const { launch, stop } = useInstanceActions();
 
-  const control = createMemo(() =>
-    getLaunchControl(instance().installStage, running()),
-  );
+  const queue = useRemovalQueueContext();
+
+  const control = createMemo(() => {
+    const offered = getLaunchControl(instance().installStage, running());
+
+    // One that waits to be removed with others is not to be launched; a game of it may be
+    // stopped all the same.
+    return offered === 'play' && queue.isPending(instance().id)
+      ? 'blocked'
+      : offered;
+  });
 
   const isBusy = createMemo(
     () =>

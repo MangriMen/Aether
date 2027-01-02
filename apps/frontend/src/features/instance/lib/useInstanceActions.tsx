@@ -7,10 +7,12 @@ import type { Instance } from '../model/instance';
 
 import { useLaunchInstance, useStopInstance } from '../api/instanceLaunch';
 import { useRemoveInstance } from '../api/instanceQueries';
+import { useRemovalQueueContext } from '../model/removalQueueContext';
 import {
   getLaunchControl,
   getRemovalBlock,
   isStoppable,
+  type RemovalBlock,
 } from '../model/runningInstances';
 import { useRunningInstancesContext } from '../model/runningInstancesContext';
 import { showRemovalBlocked } from '../ui/showRemovalBlocked';
@@ -30,9 +32,22 @@ export const useInstanceActions = () => {
 
   const [{ t }] = useTranslation();
 
+  const queue = useRemovalQueueContext();
+
   const canLaunch = (instance: Instance) =>
     getLaunchControl(instance.installStage, getRunningInstance(instance.id)) ===
-      'play' && !launchMutation.isPending;
+      'play' &&
+    !queue.isPending(instance.id) &&
+    !launchMutation.isPending;
+
+  // One that waits in a removal of several counts as being removed already.
+  const getRunningOrWaiting = (id: Instance['id']) =>
+    queue.isPending(id)
+      ? { isLoading: true, isRunning: false }
+      : getRunningInstance(id);
+
+  const removalBlock = (instance: Instance): RemovalBlock | undefined =>
+    getRemovalBlock(getRunningOrWaiting(instance.id));
 
   /** `returnTo` takes the focus back from the accounts menu, shown when there is no account. */
   const launch = async (
@@ -84,13 +99,13 @@ export const useInstanceActions = () => {
 
   /** Tells why a removal that cannot go on is refused; false when it may be asked for. */
   const notifyRemovalBlocked = (instance: Instance): boolean => {
-    if (getRemovalBlock(getRunningInstance(instance.id)) === undefined) {
+    if (removalBlock(instance) === undefined) {
       return false;
     }
 
     showRemovalBlocked({
       instance,
-      getRunning: getRunningInstance,
+      getRunning: getRunningOrWaiting,
       onStop: () => void stopBlockingGame(instance),
       t,
     });
@@ -122,6 +137,7 @@ export const useInstanceActions = () => {
     launch,
     stop,
     remove,
+    removalBlock,
     notifyRemovalBlocked,
   };
 };

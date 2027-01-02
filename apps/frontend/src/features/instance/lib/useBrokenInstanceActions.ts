@@ -6,6 +6,7 @@ import type { BrokenInstance } from '../model/brokenInstance';
 
 import { useRemoveBrokenInstance } from '../api/instanceQueries';
 import { useRevealInExplorer } from '../api/revealInExplorer';
+import { useRemovalQueueContext } from '../model/removalQueueContext';
 
 /** What can be done with a damaged instance: show its folder, or delete it after asking. */
 export const useBrokenInstanceActions = (
@@ -25,8 +26,16 @@ export const useBrokenInstanceActions = (
     }
   };
 
-  const remove = () =>
-    removeBroken(instance().id).then(
+  const queue = useRemovalQueueContext();
+
+  const remove = async () => {
+    // It waits in a removal of several, which is the one to remove it.
+    if (queue.isPending(instance().id)) {
+      setIsAsking(false);
+      return;
+    }
+
+    await removeBroken(instance().id).then(
       () => {
         setIsAsking(false);
         onRemoved?.();
@@ -34,6 +43,7 @@ export const useBrokenInstanceActions = (
       // The dialog stays open; the mutation shows the error.
       () => {},
     );
+  };
 
   return { isAsking, setIsAsking, openFolder, remove };
 };
