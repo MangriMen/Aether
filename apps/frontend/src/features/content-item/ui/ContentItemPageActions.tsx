@@ -22,7 +22,7 @@ export const ContentItemPageActions: Component<{
         isInstalling={props.actions.isInstalling()}
         isLoading={props.isLoading || props.actions.isPrefetching()}
         misfit={props.actions.misfit()}
-        disabled={props.actions.isInstalled() || !props.item}
+        disabled={!props.item}
         onClick={props.actions.requestInstall}
       />
 
